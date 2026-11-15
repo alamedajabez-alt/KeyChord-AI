@@ -2,8 +2,9 @@ import logging
 import uuid
 from typing import BinaryIO
 
-from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_owned_song
@@ -114,6 +115,33 @@ def upload_song(
         if saved:
             _discard(storage, key)
         raise HTTPException(status_code=500, detail="Something went wrong while saving your file. Please try again.")
+
+
+@router.get("", response_model=list[SongOut])
+def list_songs(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[Song]:
+    """The current user's songs, newest first."""
+    stmt = select(Song).where(Song.user_id == user.id).order_by(Song.created_at.desc(), Song.id).limit(limit).offset(offset)
+    return list(db.scalars(stmt))
+
+
+@router.delete("/{song_id}", status_code=204)
+def delete_song(
+    song: Song = Depends(get_owned_song),
+    db: Session = Depends(get_db),
+    storage: StorageBackend = Depends(get_storage),
+) -> Response:
+    """Delete a song, its analyses (cascade) and its audio file. The row goes first: a leftover file is
+    harmless and logged, whereas a row pointing at a deleted file would break playback."""
+    key = song.storage_path
+    db.delete(song)
+    db.commit()
+    _discard(storage, key)
+    return Response(status_code=204)
 
 
 @router.get("/{song_id}", response_model=SongOut)

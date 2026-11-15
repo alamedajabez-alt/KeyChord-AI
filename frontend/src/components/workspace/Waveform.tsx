@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 import { formatTime } from "../../lib/format";
 
-const PLAYED = "#7c6cff"; // accent
-const UNPLAYED = "#2e3347"; // ink-600
+const PLAYED = "#1ed760"; // canvas cannot read Tailwind tokens: keep in sync with BRAND in tailwind.config.js
+const UNPLAYED = "#2b3a30";
 const BAR = 2;
 const GAP = 1;
 const SEEK_STEP = 5; // seconds per arrow key
@@ -72,7 +72,7 @@ export default function Waveform({ peaks, currentTime, duration, disabled, onSee
       aria-valuenow={Math.floor(currentTime)}
       aria-valuetext={`${formatTime(currentTime)} of ${formatTime(duration)}`}
       aria-disabled={disabled}
-      className={`relative h-16 w-full touch-none select-none rounded-lg bg-ink-800 ${disabled ? "opacity-50" : "cursor-pointer"}`}
+      className={`relative h-16 w-full touch-none select-none rounded-lg bg-white/[.04] ${disabled ? "opacity-50" : "cursor-pointer"}`}
       onPointerDown={(e) => {
         if (disabled || duration <= 0) return;
         dragging.current = true;
@@ -111,8 +111,8 @@ export default function Waveform({ peaks, currentTime, duration, disabled, onSee
       {peaks ? (
         <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
       ) : (
-        <div className="absolute inset-x-2 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-ink-600" aria-hidden>
-          <div className="h-full rounded-full bg-accent" style={{ width: `${fraction * 100}%` }} />
+        <div className="absolute inset-x-2 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-white/10" aria-hidden>
+          <div className="h-full rounded-full bg-brand" style={{ width: `${fraction * 100}%` }} />
         </div>
       )}
       {/* playhead */}

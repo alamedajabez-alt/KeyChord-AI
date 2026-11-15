@@ -7,8 +7,8 @@ import TimelinePanel from "../components/workspace/TimelinePanel";
 export default function Workspace() {
   const { songId } = useParams();
   return (
-    <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)_320px] lg:items-start">
-      <PlayerPanel />
+    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)_320px] lg:items-start">
+      <PlayerPanel songId={songId} />
       <TimelinePanel songId={songId} />
       <PianoPanel />
     </div>

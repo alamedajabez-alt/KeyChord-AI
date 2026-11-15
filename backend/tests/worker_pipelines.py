@@ -44,3 +44,14 @@ def crash(audio_path, params, progress):
 
 def bad_result(audio_path, params, progress):
     return {"estimated_key": "C major", "chords": [{"chord_name": "C"}]}  # missing required fields
+
+
+def touch_then_boom(audio_path, params, progress):
+    """`audio_path` is a marker file here. Creating it signals 'shutdown requested', then the child fails."""
+    open(audio_path, "w").close()
+    raise ValueError("failing while a shutdown is in progress")
+
+
+def touch_then_crash(audio_path, params, progress):
+    open(audio_path, "w").close()
+    os._exit(3)

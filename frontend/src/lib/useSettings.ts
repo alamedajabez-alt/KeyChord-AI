@@ -1,16 +1,18 @@
 import { useCallback, useState } from "react";
 
+// Only settings that something actually reads belong here. (A "show chord confidence" option will come back
+// together with the chord timeline's data.)
 export interface Settings {
   accidentals: "sharps" | "flats";
-  showConfidence: boolean;
 }
 
 const KEY = "keychord.settings";
-const DEFAULTS: Settings = { accidentals: "sharps", showConfidence: true };
+const DEFAULTS: Settings = { accidentals: "sharps" };
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+    const stored: Partial<Settings> = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    return { accidentals: stored.accidentals === "flats" ? "flats" : "sharps" };
   } catch {
     return DEFAULTS;
   }

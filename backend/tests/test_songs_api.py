@@ -262,3 +262,69 @@ def test_middleware_counts_chunked_bodies_without_content_length():
 
     r = c.post("/up", content=chunks())
     assert r.status_code == 413
+
+
+# ---------- wiring ----------
+
+def test_upload_size_guard_is_attached_to_the_real_upload_route():
+    guards = [m for m in app.user_middleware if m.cls is MaxBodySizeMiddleware]
+    assert len(guards) == 1
+    routes = {getattr(r, "path", None) for r in app.routes}
+    assert guards[0].kwargs["path"] in routes
+
+
+# ---------- list + delete ----------
+
+def _add_song(env, owner_id, created_at, name="x.wav"):
+    sid = uuid.uuid4()
+    with env.Session() as db:
+        db.add(Song(
+            id=sid, user_id=owner_id, original_filename=name, storage_path=f"songs/{sid}/original.wav",
+            duration=1.0, audio_format="wav", size_bytes=10, created_at=created_at,
+        ))
+        db.commit()
+    return sid
+
+
+def test_list_is_newest_first_and_only_the_users_own(env):
+    from datetime import datetime, timedelta, timezone
+    base = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    with env.Session() as db:
+        ensure_dev_user(db)
+        other = User(id=uuid.uuid4(), name="Other", email="other@example.com", password_hash="!")
+        db.add(other)
+        db.commit()
+        other_id = other.id
+    old = _add_song(env, DEV_USER_ID, base, "old.wav")
+    new = _add_song(env, DEV_USER_ID, base + timedelta(days=1), "new.wav")
+    _add_song(env, other_id, base + timedelta(days=2), "theirs.wav")
+
+    r = env.client.get("/api/songs")
+    assert r.status_code == 200
+    assert [s["id"] for s in r.json()] == [str(new), str(old)]
+    assert all("storage_path" not in s for s in r.json())
+    assert [s["id"] for s in env.client.get("/api/songs?limit=1").json()] == [str(new)]
+    assert [s["id"] for s in env.client.get("/api/songs?limit=1&offset=1").json()] == [str(old)]
+    assert env.client.get("/api/songs?limit=0").status_code == 422
+
+
+def test_delete_removes_row_and_file(env):
+    song_id = upload(env, make_wav(1)).json()["id"]
+    assert len(files_on_disk(env.storage)) == 1
+    assert env.client.delete(f"/api/songs/{song_id}").status_code == 204
+    assert files_on_disk(env.storage) == []
+    assert env.client.get(f"/api/songs/{song_id}").status_code == 404
+    assert env.client.delete(f"/api/songs/{song_id}").status_code == 404  # already gone
+
+
+def test_delete_cannot_touch_someone_elses_song(env):
+    with env.Session() as db:
+        other = User(id=uuid.uuid4(), name="Other", email="other@example.com", password_hash="!")
+        db.add(other)
+        db.commit()
+        other_id = other.id
+    from datetime import datetime, timezone
+    theirs = _add_song(env, other_id, datetime(2026, 1, 1, tzinfo=timezone.utc))
+    assert env.client.delete(f"/api/songs/{theirs}").status_code == 404
+    with env.Session() as db:
+        assert db.get(Song, theirs) is not None

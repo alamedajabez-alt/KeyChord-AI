@@ -15,6 +15,8 @@ configure_logging()
 log = logging.getLogger("keychord")
 
 MULTIPART_OVERHEAD_BYTES = 1024 * 1024  # boundaries + headers around the file part
+API_PREFIX = "/api"
+UPLOAD_PATH = f"{API_PREFIX}{songs.router.prefix}/upload"  # derived, so renaming the router cannot silently unguard it
 
 
 @asynccontextmanager
@@ -37,7 +39,7 @@ app = FastAPI(
 # CORS wraps it and its 413 responses still carry CORS headers (otherwise browsers hide the error).
 app.add_middleware(
     MaxBodySizeMiddleware,
-    path="/api/songs/upload",
+    path=UPLOAD_PATH,
     max_bytes=settings.max_upload_bytes + MULTIPART_OVERHEAD_BYTES,
     message=f"File is larger than {settings.max_upload_mb} MB.",
 )
@@ -48,6 +50,6 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Range", "Accept-Ranges", "Content-Length"],
 )
-app.include_router(health.router, prefix="/api")
-app.include_router(songs.router, prefix="/api")
+app.include_router(health.router, prefix=API_PREFIX)
+app.include_router(songs.router, prefix=API_PREFIX)
 log.info("KeyChord AI API started (env=%s)", settings.env)

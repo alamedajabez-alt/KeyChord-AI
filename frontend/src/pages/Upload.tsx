@@ -131,12 +131,12 @@ export default function Upload() {
           }}
           className={cn(
             "grid place-items-center rounded-lg border-2 border-dashed px-6 py-12 text-center transition-colors",
-            dragging ? "border-accent bg-accent/5" : "border-ink-600",
+            dragging ? "border-brand bg-brand/5" : "border-white/15",
             busy && "opacity-50",
           )}
         >
-          <UploadCloud className="mb-3 h-8 w-8 text-accent-soft" aria-hidden />
-          <p className="text-sm text-slate-300">{dragging ? "Drop to add this file" : "Drag an audio file here, or"}</p>
+          <UploadCloud className="mb-3 h-8 w-8 text-brand" aria-hidden />
+          <p className="text-sm text-fg/80">{dragging ? "Drop to add this file" : "Drag an audio file here, or"}</p>
           <Button variant="secondary" className="mt-3" disabled={busy} onClick={() => input.current?.click()}>
             Choose file
           </Button>
@@ -154,22 +154,22 @@ export default function Upload() {
         </div>
 
         {shownError && (
-          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-bad">
+          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-danger">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
             {shownError}
           </p>
         )}
 
         {file && (
-          <div className="mt-4 rounded-lg bg-ink-800 px-3 py-3">
+          <div className="mt-4 rounded-lg bg-white/[.04] px-3 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
-                <FileAudio className="h-5 w-5 shrink-0 text-accent-soft" aria-hidden />
+                <FileAudio className="h-5 w-5 shrink-0 text-brand" aria-hidden />
                 <div className="min-w-0">
-                  <p className="truncate text-sm text-slate-100" title={file.name}>
+                  <p className="truncate text-sm text-fg" title={file.name}>
                     {file.name}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-mutedfg">
                     {file.name.split(".").pop()?.toUpperCase()} · {formatBytes(file.size)}
                     {duration !== null && <> · {formatTime(duration)}</>}
                   </p>
@@ -179,7 +179,7 @@ export default function Upload() {
                 onClick={clear}
                 disabled={busy}
                 aria-label="Remove file"
-                className="shrink-0 rounded p-1 text-slate-400 hover:text-white disabled:opacity-40"
+                className="shrink-0 rounded p-1 text-mutedfg hover:text-white disabled:opacity-40"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -193,11 +193,11 @@ export default function Upload() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={pct}
-                  className="h-2 overflow-hidden rounded-full bg-ink-700"
+                  className="h-2 overflow-hidden rounded-full bg-white/10"
                 >
-                  <div className="h-full rounded-full bg-accent transition-[width] duration-150" style={{ width: `${pct}%` }} />
+                  <div className="h-full rounded-full bg-brand transition-[width] duration-150" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-2 flex items-center gap-2 text-xs text-slate-400" aria-live="polite">
+                <p className="mt-2 flex items-center gap-2 text-xs text-mutedfg" aria-live="polite">
                   {phase === "processing" ? (
                     <>
                       <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> Checking your audio…

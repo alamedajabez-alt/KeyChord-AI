@@ -1,2 +1,143 @@
-import { Pause, Play, SkipBack, Volume2, AudioWaveform } from "lucide-react";import { Card } from "../ui/Card";
-export default function PlayerPanel(){return <Card className="overflow-hidden"><div className="flex items-center gap-2 border-b border-white/[.07] px-5 py-4"><AudioWaveform size={16} className="text-[#1ed760]"/><h2 className="text-sm font-bold">Now playing</h2></div><div className="p-5"><div className="relative mb-5 grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_50%_30%,rgba(30,215,96,.3),transparent_55%),linear-gradient(145deg,#1b3020,#101712)]"><div className="absolute inset-5 rounded-full border border-white/10"/><div className="absolute inset-10 rounded-full border border-white/10"/><div className="grid h-16 w-16 place-items-center rounded-full bg-[#1ed760] text-[#061108]"><AudioWaveform size={29}/></div></div><p className="text-center text-sm font-bold">No audio loaded</p><p className="mt-1 text-center text-xs text-[#7f8a82]">Choose a song to start analyzing</p><div className="mt-5 flex items-center justify-center gap-5"><button disabled className="text-[#718076]" aria-label="Restart"><SkipBack size={19}/></button><button disabled className="grid h-12 w-12 place-items-center rounded-full bg-[#1ed760] text-[#071109] opacity-40" aria-label="Play"><Play size={21} fill="currentColor"/></button><button disabled className="text-[#718076]" aria-label="Pause"><Pause size={19}/></button></div><div className="mt-5 h-1 overflow-hidden rounded-full bg-white/10"><div className="h-full w-0 rounded-full bg-[#1ed760]"/></div><div className="mt-2 flex justify-between text-[10px] text-[#77847a]"><span>0:00</span><span>0:00</span></div><div className="mt-5 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/[.035] p-3"><p className="label">Key</p><p className="mt-1 text-lg font-bold">—</p></div><div className="rounded-xl bg-white/[.035] p-3"><p className="label">Tempo</p><p className="mt-1 text-lg font-bold">— <span className="text-xs font-medium text-[#78847b]">BPM</span></p></div></div><div className="mt-4 flex items-center justify-center gap-2 text-xs text-[#78847b]"><Volume2 size={14}/> Audio player idle</div></div></Card>}
+import { AlertCircle, AudioWaveform, Loader2, Pause, Play, SkipBack } from "lucide-react";
+import { useState } from "react";
+import { audioUrl } from "../../lib/api";
+import { cn } from "../../lib/cn";
+import { formatBytes, formatTime, titleOf } from "../../lib/format";
+import { SPEEDS, useAudioPlayer } from "../../lib/useAudioPlayer";
+import { useSong } from "../../lib/useSong";
+import { useWaveform } from "../../lib/useWaveform";
+import { ButtonLink } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { SongCover } from "../ui/SongCover";
+import Waveform from "./Waveform";
+
+function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-xl bg-white/[.035] p-3">
+      <p className="label">{label}</p>
+      <p className="mt-1 text-lg font-bold" title={hint}>{value}</p>
+    </div>
+  );
+}
+
+export default function PlayerPanel({ songId }: { songId?: string }) {
+  const { song, error: songError, loading: songLoading } = useSong(songId);
+  const player = useAudioPlayer(song ? audioUrl(song.id) : null, song?.duration ?? 0);
+  const { peaks } = useWaveform(song?.id, song?.size_bytes);
+  const [scrub, setScrub] = useState<number | null>(null);
+
+  const shownTime = scrub ?? player.currentTime;
+  const ready = Boolean(song) && !player.error;
+
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex items-center gap-2 border-b border-white/[.07] px-5 py-4">
+        <AudioWaveform size={16} className="text-brand" aria-hidden />
+        <h2 className="text-sm">Now playing</h2>
+      </div>
+
+      <div className="p-5">
+        {song ? (
+          <SongCover id={song.id} className="mb-5 aspect-square w-full" />
+        ) : (
+          <div className="mb-5 grid aspect-square place-items-center rounded-2xl bg-white/[.035] text-mutedfg" aria-hidden>
+            {songLoading ? <Loader2 className="h-8 w-8 animate-spin" /> : <AudioWaveform className="h-10 w-10" strokeWidth={1.25} />}
+          </div>
+        )}
+
+        {songError ? (
+          <div role="alert" className="text-center">
+            <p className="flex items-center justify-center gap-2 text-sm font-bold text-danger"><AlertCircle size={16} aria-hidden /> {songError}</p>
+            <ButtonLink to="/history" variant="secondary" size="sm" className="mt-4">Go to your library</ButtonLink>
+          </div>
+        ) : song ? (
+          <>
+            <p className="truncate text-center text-sm font-bold" title={song.original_filename}>{titleOf(song.original_filename)}</p>
+            <p className="mt-1 text-center text-xs text-mutedfg">{song.audio_format.toUpperCase()} · {formatBytes(song.size_bytes)}</p>
+
+            <div className="mt-5">
+              <Waveform
+                peaks={peaks}
+                currentTime={shownTime}
+                duration={player.duration}
+                disabled={!ready}
+                onSeek={player.seek}
+                onScrub={setScrub}
+              />
+              <div className="mt-2 flex justify-between font-mono text-[11px] text-mutedfg" aria-hidden>
+                <span>{formatTime(shownTime)}</span>
+                <span>{formatTime(player.duration)}</span>
+              </div>
+            </div>
+
+            <div className="mt-4 flex items-center justify-center gap-5">
+              <button
+                onClick={() => player.seek(0)}
+                disabled={!ready}
+                aria-label="Restart"
+                className="rounded-full p-2 text-mutedfg transition hover:text-fg disabled:opacity-40"
+              >
+                <SkipBack size={19} />
+              </button>
+              <button
+                onClick={player.toggle}
+                disabled={!ready}
+                aria-label={player.playing ? "Pause" : "Play"}
+                className="grid h-12 w-12 place-items-center rounded-full bg-brand text-brand-ink transition hover:bg-brand-soft disabled:opacity-40"
+              >
+                {player.loading && !player.playing ? (
+                  <Loader2 size={21} className="animate-spin" />
+                ) : player.playing ? (
+                  <Pause size={21} fill="currentColor" />
+                ) : (
+                  <Play size={21} fill="currentColor" />
+                )}
+              </button>
+              <span className="w-9" aria-hidden />
+            </div>
+
+            <div className="mt-5 grid grid-cols-4 gap-1.5" role="group" aria-label="Playback speed">
+              {SPEEDS.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => player.setSpeed(s)}
+                  aria-pressed={player.speed === s}
+                  className={cn(
+                    "rounded-full border py-1.5 font-mono text-xs transition",
+                    player.speed === s ? "border-brand bg-brand text-brand-ink" : "border-white/10 text-mutedfg hover:border-brand/50 hover:text-fg",
+                  )}
+                >
+                  {s}×
+                </button>
+              ))}
+            </div>
+
+            {player.error && (
+              <p role="alert" className="mt-4 flex items-start gap-2 text-xs text-danger">
+                <AlertCircle size={14} className="mt-0.5 shrink-0" aria-hidden /> {player.error}
+              </p>
+            )}
+
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Tile label="Duration" value={formatTime(song.duration)} />
+              <Tile label="Format" value={song.audio_format.toUpperCase()} />
+              <Tile label="Key" value="—" hint="Not analyzed yet" />
+              <Tile label="Tempo" value="—" hint="Not analyzed yet" />
+            </div>
+            <p className="mt-3 text-center text-[11px] text-mutedfg">Key and tempo appear once analysis is available.</p>
+          </>
+        ) : (
+          <>
+            <p className="text-center text-sm font-bold">{songLoading ? "Loading…" : "No song selected"}</p>
+            {!songLoading && (
+              <>
+                <p className="mt-1 text-center text-xs text-mutedfg">Pick a song from your library to play it here.</p>
+                <div className="mt-4 flex justify-center"><ButtonLink to="/history" variant="secondary" size="sm">Open library</ButtonLink></div>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    </Card>
+  );
+}

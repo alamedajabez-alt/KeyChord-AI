@@ -45,3 +45,15 @@ def test_shutdown_request_aborts_quickly():
 def test_on_progress_false_abandons_the_job():
     out = run(wp.trickle, on_progress=lambda s, f: False)
     assert out.kind == "aborted"
+
+
+def test_failure_that_races_with_shutdown_is_aborted_not_failed(tmp_path):
+    marker = tmp_path / "shutdown"  # created by the child just before it fails; should_abort reads it
+    out = run_in_subprocess(wp.touch_then_boom, (str(marker), {}), timeout=30, on_progress=NOOP, should_abort=marker.exists)
+    assert out.kind == "aborted"
+
+
+def test_crash_that_races_with_shutdown_is_aborted_not_crashed(tmp_path):
+    marker = tmp_path / "shutdown"
+    out = run_in_subprocess(wp.touch_then_crash, (str(marker), {}), timeout=30, on_progress=NOOP, should_abort=marker.exists)
+    assert out.kind == "aborted"

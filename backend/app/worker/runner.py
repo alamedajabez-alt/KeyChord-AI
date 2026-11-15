@@ -81,12 +81,16 @@ def run_in_subprocess(
                 elif message[0] == "result":
                     return Outcome("ok", result=message[1])
                 else:
+                    if should_abort():  # e.g. Ctrl-C reached the whole process group: the child died with us
+                        return Outcome("aborted")  # so the job goes back on the queue instead of being failed
                     return Outcome("error", detail=message[1])
             elif not proc.is_alive():
                 if receiver.poll(0):  # data that landed just as the child exited
                     continue
                 break
         proc.join(1)
+        if should_abort():
+            return Outcome("aborted")
         return Outcome("crashed", exitcode=proc.exitcode)
     finally:
         _stop(proc)
