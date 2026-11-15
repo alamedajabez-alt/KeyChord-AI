@@ -18,5 +18,9 @@ Progress = Callable[[str, float], None]
 
 
 def run_analysis(audio_path: str, params: dict[str, Any], progress: Progress) -> dict[str, Any]:
+    from app.audio.features import extract_features
+
+    features = extract_features(audio_path, progress)  # decode ... beat-synchronous chroma (real work, real progress)
+    del features  # consumed by chord decoding / key estimation, which are not implemented yet
     # Deliberately not faked: returning empty "completed" analyses would look like real results.
-    raise NotImplementedError("The analysis pipeline (chroma, key, chord decoding) is not implemented yet.")
+    raise NotImplementedError("Chord decoding and key estimation are not implemented yet.")

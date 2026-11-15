@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.middleware import MaxBodySizeMiddleware
-from app.api.routes import health, songs
+from app.api.routes import analyses, health, songs
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.core.seed import seed_dev_user
@@ -52,4 +52,5 @@ app.add_middleware(
 )
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(songs.router, prefix=API_PREFIX)
+app.include_router(analyses.router, prefix=API_PREFIX)
 log.info("KeyChord AI API started (env=%s)", settings.env)

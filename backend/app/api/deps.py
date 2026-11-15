@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.seed import ensure_dev_user
 from app.db.session import get_db
-from app.models import Song, User
+from app.models import Analysis, Song, User
 
 
 def get_current_user(db: Session = Depends(get_db)) -> User:
@@ -37,3 +37,19 @@ def get_owned_song(
     if song is None:
         raise HTTPException(status_code=404, detail="Song not found.")
     return song
+
+
+def get_owned_analysis(
+    analysis_id: uuid.UUID,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> Analysis:
+    """Load an analysis only if its song belongs to the current user (same 404 for missing and foreign)."""
+    analysis = db.scalar(
+        select(Analysis)
+        .join(Song, Song.id == Analysis.song_id)
+        .where(Analysis.id == analysis_id, Song.user_id == user.id)
+    )
+    if analysis is None:
+        raise HTTPException(status_code=404, detail="Analysis not found.")
+    return analysis

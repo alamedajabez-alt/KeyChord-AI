@@ -22,10 +22,12 @@ from app.audio.validation import (
 )
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
-from app.models import Song, User
+from app.models import Analysis, Song, User
+from app.schemas.analyses import AnalysisStarted
 from app.schemas.songs import SongOut
 from app.storage import get_storage
 from app.storage.base import StorageBackend
+from app.worker.queue import enqueue_analysis
 
 log = logging.getLogger("keychord.songs")
 router = APIRouter(prefix="/songs", tags=["songs"])
@@ -209,3 +211,28 @@ def stream_audio(
             f.close()
 
     return StreamingResponse(iter_range(), status_code=status, headers=headers, media_type=media_type)
+
+
+@router.post("/{song_id}/analyze", response_model=AnalysisStarted, status_code=202)
+def analyze_song(
+    song: Song = Depends(get_owned_song),
+    db: Session = Depends(get_db),
+) -> AnalysisStarted:
+    """Queue an analysis for the worker and return its id; poll GET /analyses/{id} for progress.
+
+    Idempotent while a job is active: if this song already has a queued/running analysis, that one is
+    returned instead of stacking a duplicate (double-clicks, two tabs). Once it has finished, calling
+    this again starts a fresh analysis.
+    """
+    # Serialise concurrent requests for the same song so both can't pass the check below (row lock on
+    # Postgres, held until the commit; a no-op on SQLite).
+    db.execute(select(Song.id).where(Song.id == song.id).with_for_update()).first()
+    analysis = db.scalar(
+        select(Analysis)
+        .where(Analysis.song_id == song.id, Analysis.status.in_(("queued", "running")))
+        .order_by(Analysis.created_at.desc())
+        .limit(1)
+    )
+    if analysis is None:
+        analysis = enqueue_analysis(db, song.id)
+    return AnalysisStarted(analysis_id=analysis.id, status=analysis.status)
