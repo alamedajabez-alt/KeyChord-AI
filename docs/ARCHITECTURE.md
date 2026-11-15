@@ -21,7 +21,7 @@ multi-worker claiming. If load grows, swap the poller for Celery/RQ without touc
 **Why not FastAPI BackgroundTasks:** it runs inside the web process; a 3-minute CPU-bound job would starve the API
 and a crash/restart loses it. The worker is isolated, restartable, and enforces the processing timeout.
 
-Stale-job recovery: a `running` analysis whose `started_at` is older than the timeout is marked `failed`.
+Stale-job recovery: a `running` analysis whose `started_at` is older than the timeout (plus a grace period) is put back on the queue, up to `KEYCHORD_WORKER_MAX_ATTEMPTS` attempts; after that it is marked `failed`.
 
 ## 2. Audio pipeline (Phase 4–5)
 

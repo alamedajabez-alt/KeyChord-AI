@@ -8,6 +8,7 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("librosa")
 sf = pytest.importorskip("soundfile")
 
+import synth as S  # noqa: E402
 from app.audio import features as F  # noqa: E402
 from app.worker.pipeline import run_analysis  # noqa: E402
 
@@ -15,15 +16,8 @@ RATE = 22_050
 C, E, G, FS, A = 0, 4, 7, 5, 9  # pitch classes
 
 
-def hz(midi: float) -> float:
-    return 440.0 * 2 ** ((midi - 69) / 12)
-
-
-def note(midi: float, seconds: float, cents: float = 0.0, rate: int = RATE):
-    """A note with 4 decaying harmonics, so it looks a little like an instrument."""
-    t = np.arange(int(seconds * rate)) / rate
-    f = hz(midi + cents / 100)
-    return sum(0.3 / k * np.sin(2 * np.pi * f * k * t) for k in range(1, 5))
+def note(midi, seconds, cents=0.0, rate=RATE):
+    return S.render_note(midi, seconds, cents=cents, sr=rate)
 
 
 def chord(midis, seconds, cents=0.0, rate=RATE):
@@ -44,9 +38,7 @@ def strum(bpm, seconds, midis=(48, 60, 64, 67)):
 
 
 def write(tmp_path, signal, name="a.wav", rate=RATE):
-    path = tmp_path / name
-    sf.write(path, signal / max(np.abs(signal).max(), 1e-9) * 0.8, rate)
-    return str(path)
+    return S.write_wav(tmp_path / name, signal, rate)
 
 
 def mean_top3(rows):
