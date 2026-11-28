@@ -151,7 +151,8 @@ def get_song(song: Song = Depends(get_owned_song)) -> Song:
     return song
 
 
-@router.api_route("/{song_id}/audio", methods=["GET", "HEAD"])
+@router.get("/{song_id}/audio")
+@router.head("/{song_id}/audio", include_in_schema=False)  # same handler; kept out of the schema so operation ids stay unique
 def stream_audio(
     request: Request,
     song: Song = Depends(get_owned_song),

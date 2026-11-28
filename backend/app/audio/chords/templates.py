@@ -9,7 +9,7 @@ from __future__ import annotations
 from functools import cached_property, lru_cache
 from typing import TYPE_CHECKING
 
-from .definitions import NOTE_NAMES, QUALITIES, QUALITY_KEYS, chord_name, get_quality, root_index
+from .definitions import QUALITIES, QUALITY_KEYS, chord_name, get_quality, root_index
 from .harmonics import DEFAULT_MODEL, HarmonicModel, chroma_profile
 
 if TYPE_CHECKING:
@@ -89,5 +89,3 @@ def chord_template(root: int | str, quality: str, model: HarmonicModel = DEFAULT
     """Normalised 12-bin chroma template for a root (0..11 or 'C#') and one of the 12 qualities."""
     return get_bank(model).template(root, quality)
 
-
-__all__ = ["NOTE_NAMES", "TemplateBank", "chord_template", "get_bank"]

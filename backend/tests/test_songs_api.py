@@ -269,8 +269,8 @@ def test_middleware_counts_chunked_bodies_without_content_length():
 def test_upload_size_guard_is_attached_to_the_real_upload_route():
     guards = [m for m in app.user_middleware if m.cls is MaxBodySizeMiddleware]
     assert len(guards) == 1
-    routes = {getattr(r, "path", None) for r in app.routes}
-    assert guards[0].kwargs["path"] in routes
+    # app.routes nests included routers (newer FastAPI wraps them), so look the path up in the OpenAPI schema
+    assert guards[0].kwargs["path"] in app.openapi()["paths"]
 
 
 # ---------- list + delete ----------
