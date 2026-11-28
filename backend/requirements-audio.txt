@@ -1,0 +1,11 @@
+# Audio / ML stack (Phase 4+). Install separately: heavy, needs ffmpeg on PATH.
+# Use Python 3.11 or 3.12 for this stack: Basic Pitch / Demucs / PyTorch / numba wheels often lag behind 3.13.
+# (mutagen is already in requirements.txt.)
+numpy>=1.26
+scipy>=1.11
+librosa>=0.10.2
+soundfile>=0.12
+mir_eval>=0.7          # standard chord/key/note evaluation metrics
+# Phase 11 (install when you reach it):
+# demucs>=4.0.1
+# basic-pitch>=0.3
