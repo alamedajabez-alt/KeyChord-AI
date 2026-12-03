@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
-    CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text, func,
+    Boolean, CheckConstraint, DateTime, Float, ForeignKey, Index, Integer, String, Text, false, func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -93,6 +93,8 @@ class DetectedChord(Base):
     confidence: Mapped[float] = mapped_column(Float, nullable=False)
     inversion: Mapped[int | None] = mapped_column(Integer)  # 0 root, 1 first, 2 second, 3 third; NULL = unknown
     source: Mapped[str] = mapped_column(String(12), nullable=False, default="detected")  # (+) manual edits
+    # (+) the decoder is not sure of this chord: confidence below app.audio.chords.UNCERTAIN_BELOW; shown for manual review
+    uncertain: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     analysis: Mapped[Analysis] = relationship(back_populates="chords")
     voicings: Mapped[list["ChordVoicing"]] = relationship(back_populates="chord", cascade="all, delete-orphan")
     __table_args__ = (

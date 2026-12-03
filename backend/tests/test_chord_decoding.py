@@ -19,7 +19,7 @@ from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
 from app.audio import features as F  # noqa: E402
-from app.audio.chords import QUALITY_KEYS, decode_chords  # noqa: E402
+from app.audio.chords import QUALITY_KEYS, UNCERTAIN_BELOW, decode_chords  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.models import Analysis, DetectedChord, Song, User  # noqa: E402
 from app.worker.loop import Worker, WorkerConfig  # noqa: E402
@@ -187,7 +187,9 @@ class _WavStorage:
 
 
 def test_the_real_worker_decodes_a_wav_in_a_child_process_and_stores_the_chords(tmp_path):
-    rendered = S.render_progression([(S.Chord(PC["A"], "min7"), 3.0), (S.Chord(PC["D"], "7"), 3.0)])
+    rendered = S.render_progression(
+        [(S.Chord(PC["A"], "min7"), 3.0), (S.Chord(PC["D"], "7"), 3.0), (S.Chord(PC["C"], "maj", bass=PC["E"]), 3.0)]
+    )
     path = S.write_wav(tmp_path / "song.wav", rendered.signal, rendered.sr)
     engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
@@ -212,5 +214,8 @@ def test_the_real_worker_decodes_a_wav_in_a_child_process_and_stores_the_chords(
         chords = db.scalars(select(DetectedChord).where(DetectedChord.analysis_id == analysis_id)
                             .order_by(DetectedChord.start_time)).all()
         assert a.status == "completed", a.error_message
-    assert [c.chord_name for c in chords] == ["Am7", "D7"]
-    assert [c.chord_quality for c in chords] == ["min7", "7"] and all(c.source == "detected" for c in chords)
+    assert [c.chord_name for c in chords] == ["Am7", "D7", "C/E"]
+    assert [c.chord_quality for c in chords] == ["min7", "7", "maj"] and all(c.source == "detected" for c in chords)
+    assert [(c.root_note, c.bass_note, c.inversion) for c in chords] == [("A", None, 0), ("D", None, 0), ("C", "E", 1)]
+    assert all(0.0 <= c.confidence <= 1.0 and c.end_time > c.start_time for c in chords)
+    assert all(isinstance(c.uncertain, bool) and c.uncertain == (c.confidence < UNCERTAIN_BELOW) for c in chords)

@@ -20,10 +20,6 @@ class ChordQuality:
     intervals: tuple[int, ...]   # semitones above the root; the first is always 0 and all are < 12
     prior_penalty: float         # cosine-score points subtracted: how much the evidence must beat a plain triad
 
-    @property
-    def size(self) -> int:
-        return len(self.intervals)
-
 
 # Order is the row order of the template bank. Penalties are a complexity prior (architecture §3): a triad is
 # preferred when the evidence is a toss-up. Deliberately small: larger values made 7th chords decode as triads on
@@ -83,11 +79,6 @@ def get_quality(quality: str) -> ChordQuality:
         return QUALITIES[quality]
     except (KeyError, TypeError):
         raise ValueError(f"unknown chord quality: {quality!r} (expected one of {', '.join(QUALITIES)})") from None
-
-
-def chord_pitch_classes(root: int | str, quality: str) -> tuple[int, ...]:
-    r = root_index(root)
-    return tuple((r + i) % 12 for i in get_quality(quality).intervals)
 
 
 def chord_name(root: int | str, quality: str, bass: int | str | None = None) -> str:

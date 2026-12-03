@@ -1,10 +1,9 @@
 import { AlertCircle, AudioWaveform, Loader2, Pause, Play, SkipBack } from "lucide-react";
 import { useState } from "react";
-import { audioUrl } from "../../lib/api";
+import type { Song } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { formatBytes, formatTime, titleOf } from "../../lib/format";
-import { SPEEDS, useAudioPlayer } from "../../lib/useAudioPlayer";
-import { useSong } from "../../lib/useSong";
+import { SPEEDS, type useAudioPlayer } from "../../lib/useAudioPlayer";
 import { useWaveform } from "../../lib/useWaveform";
 import { ButtonLink } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -20,9 +19,15 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-export default function PlayerPanel({ songId }: { songId?: string }) {
-  const { song, error: songError, loading: songLoading } = useSong(songId);
-  const player = useAudioPlayer(song ? audioUrl(song.id) : null, song?.duration ?? 0);
+interface Props {
+  song: Song | null;
+  songError: string | null;
+  songLoading: boolean;
+  player: ReturnType<typeof useAudioPlayer>; // owned by the workspace: the timeline and piano follow the same clock
+  tempo: number | null; // from the analysis, when there is one
+}
+
+export default function PlayerPanel({ song, songError, songLoading, player, tempo }: Props) {
   const { peaks } = useWaveform(song?.id, song?.size_bytes);
   const [scrub, setScrub] = useState<number | null>(null);
 
@@ -122,9 +127,9 @@ export default function PlayerPanel({ songId }: { songId?: string }) {
               <Tile label="Duration" value={formatTime(song.duration)} />
               <Tile label="Format" value={song.audio_format.toUpperCase()} />
               <Tile label="Key" value="—" hint="Not analyzed yet" />
-              <Tile label="Tempo" value="—" hint="Not analyzed yet" />
+              <Tile label="Tempo" value={tempo ? `${Math.round(tempo)} BPM` : "—"} hint={tempo ? "Estimated from the audio" : "Not analyzed yet"} />
             </div>
-            <p className="mt-3 text-center text-[11px] text-mutedfg">Key and tempo appear once analysis is available.</p>
+            <p className="mt-3 text-center text-[11px] text-mutedfg">{tempo ? "Tempo is estimated. Key detection isn't available yet." : "Key and tempo appear once analysis is available."}</p>
           </>
         ) : (
           <>

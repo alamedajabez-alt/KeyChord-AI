@@ -33,3 +33,47 @@ class AnalysisOut(BaseModel):
     created_at: datetime
     started_at: datetime | None
     completed_at: datetime | None
+
+
+class VoicingOut(BaseModel):
+    """A SUGGESTED playable voicing (rule-based). It is an arrangement of the detected chord, not what was played."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    left_hand_notes: list[str]   # ["C2", "G2"]  scientific pitch, sharps
+    right_hand_notes: list[str]  # ["E4", "G4", "C5"]
+    voicing_type: str            # "suggested_basic" | "user_edited"
+
+
+class ChordOut(BaseModel):
+    """One detected chord. `voicing` is a separate suggestion, never part of the detection."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    chord_name: str
+    root_note: str
+    chord_quality: str
+    bass_note: str | None
+    start_time: float
+    end_time: float
+    confidence: float   # 0..1, relative (not a calibrated probability)
+    inversion: int | None  # 0 root position, 1..3 = that chord tone in the bass, null = unknown / non-chord bass
+    uncertain: bool     # the decoder is not sure: invite a manual check
+    source: Literal["detected", "manual"]
+    voicing: VoicingOut | None
+
+
+class NoteOut(BaseModel):
+    """One transcribed note (Basic Pitch, Phase 11). Always a separate list from the chords."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    pitch: int           # MIDI number
+    note_name: str
+    octave: int
+    start_time: float
+    end_time: float
+    confidence: float
+    estimated_hand: Literal["left", "right", "unknown"]  # an ESTIMATE

@@ -63,3 +63,73 @@ export function uploadSong(file: File, onProgress: (fraction: number) => void, s
     xhr.send(body);
   });
 }
+
+// ---------- analysis: status, chords, notes ----------
+
+export type AnalysisStatus = "queued" | "running" | "completed" | "failed";
+
+export interface Analysis {
+  id: string;
+  song_id: string;
+  status: AnalysisStatus;
+  stage: string | null;
+  progress: number; // 0..1
+  error_message: string | null; // user-safe; set only when failed
+  estimated_key: string | null;
+  key_confidence: number | null;
+  tempo: number | null;
+  analysis_version: string;
+  created_at: string;
+  started_at: string | null;
+  completed_at: string | null;
+}
+
+/** A SUGGESTED playable arrangement of a detected chord. Not what was played. Note names are scientific pitch, sharps. */
+export interface Voicing {
+  left_hand_notes: string[];
+  right_hand_notes: string[];
+  voicing_type: string;
+}
+
+/** One detected chord. `voicing` is a separate suggestion, never part of the detection. */
+export interface Chord {
+  id: string;
+  chord_name: string;
+  root_note: string;
+  chord_quality: string;
+  bass_note: string | null;
+  start_time: number;
+  end_time: number;
+  confidence: number; // 0..1, relative (not a calibrated probability)
+  inversion: number | null;
+  uncertain: boolean;
+  source: "detected" | "manual";
+  voicing: Voicing | null;
+}
+
+/** One transcribed note (Phase 11). Always a separate list from the chords. */
+export interface TranscribedNote {
+  id: string;
+  pitch: number; // MIDI
+  note_name: string;
+  octave: number;
+  start_time: number;
+  end_time: number;
+  confidence: number;
+  estimated_hand: "left" | "right" | "unknown";
+}
+
+/** The newest analysis of a song, or null if it was never analyzed. */
+export async function getLatestAnalysis(songId: string, signal?: AbortSignal): Promise<Analysis | null> {
+  try {
+    return await api<Analysis>(`/songs/${songId}/analysis`, { signal });
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 404) return null;
+    throw e;
+  }
+}
+export const startAnalysis = (songId: string) =>
+  api<{ analysis_id: string; status: AnalysisStatus }>(`/songs/${songId}/analyze`, { method: "POST" });
+export const getAnalysis = (id: string, signal?: AbortSignal) => api<Analysis>(`/analyses/${id}`, { signal });
+export const getChords = (analysisId: string, signal?: AbortSignal) => api<Chord[]>(`/analyses/${analysisId}/chords`, { signal });
+export const getNotes = (analysisId: string, signal?: AbortSignal) => api<TranscribedNote[]>(`/analyses/${analysisId}/notes`, { signal });

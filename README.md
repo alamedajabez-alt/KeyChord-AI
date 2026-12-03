@@ -4,7 +4,7 @@ Chord and note transcription for keyboard players. See `docs/ARCHITECTURE.md`.
 ## Status
 Working today: upload (type, size and duration checks), streaming playback with seeking, a song library with delete,
 and a background-worker framework. The worker now detects **chords** (12 qualities x 12 roots, harmonic-overtone
-templates, Viterbi smoothing, slash bass) and tempo from the audio. **Key estimation and note transcription are not
+templates, Viterbi smoothing, slash bass, an `uncertain` flag) and tempo from the audio. **Key estimation and note transcription are not
 implemented yet** (those fields stay empty), and nothing in this repo fakes results.
 
 ## Setup
@@ -37,3 +37,5 @@ temporary schema it creates and drops:
 ```bash
 KEYCHORD_TEST_DATABASE_URL=postgresql+psycopg://keychord:keychord@localhost:5432/keychord pytest tests/test_postgres.py
 ```
+
+Accuracy is measured with `python backend/scripts/evaluate_chords.py` (mir_eval); see `backend/evaluation/README.md`.

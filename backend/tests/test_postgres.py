@@ -19,7 +19,7 @@ from app.worker import queue
 URL = os.environ.get("KEYCHORD_TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(not URL, reason="set KEYCHORD_TEST_DATABASE_URL to run PostgreSQL-only tests")
 
-MIGRATION = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0001_initial_schema.py"
+MIGRATIONS = sorted((Path(__file__).resolve().parents[1] / "alembic" / "versions").glob("[0-9]*.py"))
 
 
 @pytest.fixture
@@ -65,11 +65,12 @@ def test_two_workers_never_claim_the_same_job(schema_engine):
 
 
 def test_migration_matches_the_models(schema_engine):
-    spec = importlib.util.spec_from_file_location("migration_0001", MIGRATION)
-    migration = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(migration)
     with schema_engine.begin() as conn:
         ctx = MigrationContext.configure(conn)
         with Operations.context(ctx):
-            migration.upgrade()
+            for path in MIGRATIONS:  # every revision, oldest first
+                spec = importlib.util.spec_from_file_location(f"migration_{path.stem}", path)
+                migration = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(migration)
+                migration.upgrade()
         assert compare_metadata(ctx, Base.metadata) == []

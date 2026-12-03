@@ -1,6 +1,6 @@
 """Turn beat-synchronous features into timed chord segments (architecture §3).
 
-    emission scores (templates.py / matching.py)  ->  Viterbi with a switch penalty  ->  merged segments
+    emission scores (templates.py / matching.py)  ->  Viterbi with a stability prior (viterbi.py)  ->  merged segments
     ->  confidence, runner-up alternatives, bass note / inversion
 
 Runs inside the worker's child process; numpy is imported inside the functions like in features.py.
@@ -13,15 +13,18 @@ from typing import TYPE_CHECKING
 from .definitions import NOTE_NAMES, QUALITIES, chord_name
 from .matching import Candidate, bass_gate, confidence, emission_scores
 from .templates import TemplateBank, get_bank
+from .viterbi import DEFAULT_PRIOR, StabilityPrior, viterbi
 
 if TYPE_CHECKING:
     import numpy as np
 
     from app.audio.features import Features
 
-SWITCH_PENALTY = 0.12      # score points a chord change must gain; 0 = no smoothing. Tuned on synthetic audio.
 SILENCE_FRACTION = 0.05    # a segment quieter than this x the median segment energy holds no chord
 BASS_PEAK_MIN = 0.6        # L2-normalised bass-chroma value a pitch class needs before it is reported as the bass note
+MIN_BASS_SECONDS = 1.0     # a bass note must hold this long to split a chord into "C" then "C/G"; shorter = walking bass
+UNCERTAIN_BELOW = 0.15     # confidence under this -> flagged for manual review. On synthetic progressions (mild to
+                           # -3 dB noise) this catches 97% of wrong segments; recalibrate on real songs (evaluation/).
 N_ALTERNATIVES = 3
 
 
@@ -44,6 +47,11 @@ class ChordSegment:
     def name(self) -> str:
         return chord_name(self.root, self.quality, self.bass)
 
+    @property
+    def uncertain(self) -> bool:
+        """True when the evidence for this chord over its runner-up is weak; the UI should invite a manual check."""
+        return self.confidence < UNCERTAIN_BELOW
+
     def to_record(self) -> dict:
         """The dict the worker contract (pipeline.py) expects; `alternatives` stay in memory."""
         return {
@@ -55,32 +63,8 @@ class ChordSegment:
             "end_time": float(self.end_time),
             "confidence": float(self.confidence),
             "inversion": self.inversion,
+            "uncertain": self.uncertain,
         }
-
-
-def viterbi(scores: "np.ndarray", switch_penalty: float = SWITCH_PENALTY) -> "np.ndarray":
-    """Best state path for (n, K) scores when every change of state costs `switch_penalty`. O(n*K): because the
-    penalty is the same for every pair of states, only the best previous state needs tracking."""
-    import numpy as np
-
-    n, k = scores.shape
-    best = np.empty((n, k))
-    came_from_switch = np.zeros((n, k), dtype=bool)
-    best[0] = scores[0]
-    for t in range(1, n):
-        prev = best[t - 1]
-        j = int(np.argmax(prev))
-        switched = prev[j] - switch_penalty
-        came_from_switch[t] = switched > prev
-        best[t] = np.maximum(prev, switched) + scores[t]
-    path = np.empty(n, dtype=int)
-    path[-1] = int(np.argmax(best[-1]))
-    for t in range(n - 1, 0, -1):
-        if came_from_switch[t, path[t]]:
-            path[t - 1] = int(np.argmax(best[t - 1]))
-        else:
-            path[t - 1] = path[t]
-    return path
 
 
 def _bass_of(segment_bass: "np.ndarray", segment_gate: "np.ndarray", root: int, quality: str) -> tuple[int | None, int | None]:
@@ -99,7 +83,43 @@ def _bass_of(segment_bass: "np.ndarray", segment_gate: "np.ndarray", root: int, 
     return pc, (tones.index(pc) if pc in tones else None)
 
 
-def decode_chords(features: "Features", bank: TemplateBank | None = None, switch_penalty: float = SWITCH_PENALTY) -> list[ChordSegment]:
+def _split_on_bass(features, gate, t0: int, t1: int) -> list[tuple[int, int]]:
+    """Frame ranges inside one chord run that have a different, lasting bass note. [(t0, t1)] when the bass is steady."""
+    import numpy as np
+
+    bass = np.asarray(features.bass_chroma)[t0:t1]
+    known = np.asarray(gate)[t0:t1] & (bass.max(axis=1) >= BASS_PEAK_MIN)
+    label = np.where(known, bass.argmax(axis=1), -1)
+    if not known.any():
+        return [(t0, t1)]
+    for i in range(len(label)):                    # frames with no clear bass take the bass that came before them
+        if label[i] < 0:
+            label[i] = label[i - 1] if i else int(label[known.argmax()])
+    runs = []                                      # [start, end, bass] over label
+    for i, b in enumerate(label):
+        if runs and runs[-1][2] == b:
+            runs[-1][1] = i + 1
+        else:
+            runs.append([i, i + 1, int(b)])
+    times = np.asarray(features.boundary_times)
+    merged = True
+    while merged and len(runs) > 1:                # fold bass notes shorter than MIN_BASS_SECONDS into a neighbour
+        merged = False
+        for k, (a, b, _) in enumerate(runs):
+            if times[t0 + b] - times[t0 + a] < MIN_BASS_SECONDS:
+                j = k - 1 if k else 1
+                runs[j][0], runs[j][1] = min(runs[j][0], a), max(runs[j][1], b)
+                del runs[k]
+                merged = True
+                break
+        for k in range(len(runs) - 1, 0, -1):
+            if runs[k][2] == runs[k - 1][2]:
+                runs[k - 1][1] = runs[k][1]
+                del runs[k]
+    return [(t0 + a, t0 + b) for a, b, _ in runs]
+
+
+def decode_chords(features: "Features", bank: TemplateBank | None = None, prior: StabilityPrior = DEFAULT_PRIOR) -> list[ChordSegment]:
     """Chord segments for the whole file. Raises NoChordsError if nothing in it is a chord."""
     import numpy as np
 
@@ -124,7 +144,7 @@ def decode_chords(features: "Features", bank: TemplateBank | None = None, switch
         end = t
         while end < n and voiced[end]:
             end += 1
-        chosen[t:end] = viterbi(scores[t:end], switch_penalty)
+        chosen[t:end] = viterbi(scores[t:end], prior)
         t = end
 
     segments: list[ChordSegment] = []
@@ -136,9 +156,10 @@ def decode_chords(features: "Features", bank: TemplateBank | None = None, switch
         end = t
         while end < n and chosen[end] == chosen[t]:
             end += 1
-        start_s, end_s = float(features.boundary_times[t]), float(features.boundary_times[end])
-        if end_s > start_s:
-            segments.append(_segment(features, bank, scores, sim, gate, int(chosen[t]), t, end, start_s, end_s))
+        for a, b in _split_on_bass(features, gate, t, end):  # same chord, but the bass line moved: C then C/G
+            start_s, end_s = float(features.boundary_times[a]), float(features.boundary_times[b])
+            if end_s > start_s:
+                segments.append(_segment(features, bank, scores, sim, gate, int(chosen[t]), a, b, start_s, end_s))
         t = end
     if not segments:
         raise NoChordsError("no chords found")

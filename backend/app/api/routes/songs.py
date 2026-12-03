@@ -23,7 +23,7 @@ from app.audio.validation import (
 from app.core.config import Settings, get_settings
 from app.db.session import get_db
 from app.models import Analysis, Song, User
-from app.schemas.analyses import AnalysisStarted
+from app.schemas.analyses import AnalysisOut, AnalysisStarted
 from app.schemas.songs import SongOut
 from app.storage import get_storage
 from app.storage.base import StorageBackend
@@ -151,7 +151,8 @@ def get_song(song: Song = Depends(get_owned_song)) -> Song:
     return song
 
 
-@router.api_route("/{song_id}/audio", methods=["GET", "HEAD"])
+@router.get("/{song_id}/audio")
+@router.head("/{song_id}/audio", include_in_schema=False)  # same handler; kept out of the schema so operation ids stay unique
 def stream_audio(
     request: Request,
     song: Song = Depends(get_owned_song),
@@ -236,3 +237,18 @@ def analyze_song(
     if analysis is None:
         analysis = enqueue_analysis(db, song.id)
     return AnalysisStarted(analysis_id=analysis.id, status=analysis.status)
+
+
+@router.get("/{song_id}/analysis", response_model=AnalysisOut)
+def latest_analysis(response: Response, song: Song = Depends(get_owned_song), db: Session = Depends(get_db)) -> Analysis:
+    """The most recent analysis of this song, whatever its status (404 if it was never analyzed).
+
+    How the studio finds out, on page load, whether to show results, progress, a failure or the Analyze button.
+    """
+    analysis = db.scalar(
+        select(Analysis).where(Analysis.song_id == song.id).order_by(Analysis.created_at.desc(), Analysis.id.desc()).limit(1)
+    )
+    if analysis is None:
+        raise HTTPException(status_code=404, detail="This song has not been analyzed yet.")
+    response.headers["Cache-Control"] = "no-store"
+    return analysis

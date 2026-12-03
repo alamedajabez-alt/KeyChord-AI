@@ -11,12 +11,12 @@ import pytest
 np = pytest.importorskip("numpy")
 
 from app.audio.chords import (  # noqa: E402
-    DEFAULT_MODEL, NOTE_NAMES, QUALITIES, HarmonicModel, NoChordsError, TemplateBank, chord_name, chord_template,
+    DEFAULT_MODEL, NOTE_NAMES, QUALITIES, UNCERTAIN_BELOW, HarmonicModel, NoChordsError, StabilityPrior, TemplateBank, chord_name, chord_template,
     decode_chords, get_bank, rank_chords,
 )
 from app.audio.chords import harmonics as H  # noqa: E402
 from app.audio.chords import matching as M  # noqa: E402
-from app.audio.chords.decoder import viterbi  # noqa: E402
+from app.audio.chords import viterbi  # noqa: E402
 from app.audio.features import Features  # noqa: E402
 
 THEORY = {  # quality -> (symbol suffix, semitones above the root)
@@ -292,11 +292,11 @@ def _features(rows, seconds_each=1.0, bass_pcs=None, energy=None):
 
 
 def test_decode_chords_merges_frames_and_reports_times_confidence_and_alternatives():
-    seq = [(0, "maj"), (0, "maj"), (7, "maj"), (9, "min"), (9, "min"), (5, "maj")]
+    seq = [(0, "maj")] * 2 + [(7, "maj")] * 2 + [(9, "min")] * 3 + [(5, "maj")] * 2
     f = _features([chord_template(r, q) for r, q in seq], bass_pcs=[r for r, _ in seq])
     segs = decode_chords(f)
     assert [s.name for s in segs] == ["C", "G", "Am", "F"]
-    assert [(s.start_time, s.end_time) for s in segs] == [(0.0, 2.0), (2.0, 3.0), (3.0, 5.0), (5.0, 6.0)]
+    assert [(s.start_time, s.end_time) for s in segs] == [(0.0, 2.0), (2.0, 4.0), (4.0, 7.0), (7.0, 9.0)]
     assert all(0.0 <= s.confidence <= 1.0 and s.confidence > 0.3 for s in segs)
     assert all(len(s.alternatives) == 3 and s.alternatives[0].name != s.name for s in segs)
     rec = segs[2].to_record()
@@ -311,6 +311,14 @@ def test_decode_chords_reports_slash_bass_and_inversion():
     f = _features([chord_template(0, "maj")] * 3, bass_pcs=[2, 2, 2])  # D in the bass of C: not a chord tone
     (seg,) = decode_chords(f)
     assert seg.name == "C/D" and seg.inversion is None
+
+
+def test_decoder_uses_the_stability_prior_to_drop_a_one_beat_blip():
+    c, f_maj = chord_template(0, "maj"), chord_template(5, "maj")
+    blip = 0.2 * c + 0.8 * f_maj           # one beat that leans towards F, in the middle of a held C
+    f = _features([c] * 3 + [blip] + [c] * 4, bass_pcs=[0] * 8)
+    assert [s.name for s in decode_chords(f, prior=StabilityPrior((0.12,)))] == ["C", "F/C", "C"]  # flat penalty: blip
+    assert [(s.name, s.start_time, s.end_time) for s in decode_chords(f)] == [("C", 0.0, 8.0)]       # default prior: held
 
 
 def test_silence_separates_chords_and_is_never_decoded_as_one():
@@ -329,3 +337,24 @@ def test_all_silent_input_raises_instead_of_inventing_chords():
 def test_features_dataclass_is_what_the_decoder_consumes():
     names = {fld.name for fld in dataclasses.fields(Features)}
     assert {"chroma", "bass_chroma", "energy", "bass_energy", "boundary_times"} <= names
+
+
+# ---------- uncertain flag, bass changes ----------
+
+def test_uncertain_flag_follows_confidence_and_is_in_the_record():
+    exact = decode_chords(_features([chord_template(0, "maj")] * 3, bass_pcs=[0] * 3))[0]
+    assert exact.confidence >= UNCERTAIN_BELOW and not exact.uncertain and exact.to_record()["uncertain"] is False
+    shapeless = decode_chords(_features([np.ones(12)] * 3, bass_pcs=[0] * 3))[0]   # no chord evidence at all
+    assert shapeless.confidence < UNCERTAIN_BELOW and shapeless.uncertain and shapeless.to_record()["uncertain"] is True
+    assert 0.0 < UNCERTAIN_BELOW < 1.0
+
+
+def test_a_lasting_bass_change_inside_one_chord_splits_it_but_a_walking_bass_does_not():
+    am = chord_template(9, "min")
+    held = decode_chords(_features([am] * 6, bass_pcs=[9, 9, 9, 7, 7, 7]))      # 1 s frames: A bass for 3 s, then G for 3 s
+    assert [(s.name, s.start_time, s.end_time) for s in held] == [("Am", 0.0, 3.0), ("Am/G", 3.0, 6.0)]
+    assert [s.inversion for s in held] == [0, None]                              # G is not a tone of Am: bass known, inversion not
+    walking = decode_chords(_features([am] * 6, seconds_each=0.4, bass_pcs=[9, 0, 4, 9, 0, 4]))  # notes shorter than 1 s
+    assert [s.name for s in walking] == ["Am"]
+    steady = decode_chords(_features([chord_template(0, "maj")] * 4, bass_pcs=[4, 4, 4, 4]))
+    assert [(s.name, s.bass, s.inversion) for s in steady] == [("C/E", 4, 1)]

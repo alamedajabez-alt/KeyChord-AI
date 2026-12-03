@@ -22,7 +22,7 @@ from typing import Any
 from sqlalchemy import or_, select, update
 from sqlalchemy.orm import Session
 
-from app.models import Analysis, DetectedChord, DetectedNote, Song
+from app.models import Analysis, ChordVoicing, DetectedChord, DetectedNote, Song
 
 ANALYSIS_VERSION = "0.1.0"
 ATTEMPTS_KEY = "_attempts"  # stored inside Analysis.params (no extra column / migration)
@@ -131,7 +131,17 @@ def complete(db: Session, claim: Claim, result: dict[str, Any]) -> bool:
                     end_time=c["end_time"],
                     confidence=c["confidence"],
                     inversion=c.get("inversion"),
+                    uncertain=bool(c.get("uncertain", False)),
                     source="detected",
+                    voicings=[
+                        ChordVoicing(
+                            left_hand_notes=c["voicing"]["left_hand_notes"],
+                            right_hand_notes=c["voicing"]["right_hand_notes"],
+                            voicing_type=c["voicing"]["voicing_type"],
+                        )
+                    ]
+                    if c.get("voicing")
+                    else [],
                 )
             )
         for n in result.get("notes", []):
