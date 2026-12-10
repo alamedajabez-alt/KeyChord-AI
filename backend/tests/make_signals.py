@@ -1,3 +1,4 @@
+
 """Write the synthetic chord library to disk, for listening and for evaluating the chord decoder later.
 
     python tests/make_signals.py OUT_DIR [--seconds 3]
@@ -25,3 +26,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

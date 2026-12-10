@@ -1,3 +1,4 @@
+
 """Chroma peaks must land on the notes that were actually played. Ground truth comes from tests/synth.py.
 
 Needs requirements-audio.txt. A chord "passes" when every pitch class in it scores higher than every
@@ -133,3 +134,4 @@ def test_chord_changes_are_located_in_time(tmp_path, name, seconds):
         assert candidates, f"{name}: chord {event.chord.name} never detected"
         error = starts[candidates[0]] - event.start
         assert abs(error) <= grid, f"{name}: {event.chord.name} detected {error:+.2f}s from the true change"
+

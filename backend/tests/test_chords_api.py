@@ -1,3 +1,4 @@
+
 """GET /api/analyses/{id}/chords, /notes and GET /api/songs/{id}/analysis -- incl. a full upload -> worker -> API run."""
 import pathlib
 import tempfile
@@ -155,3 +156,4 @@ def test_upload_analyze_worker_then_chords_with_voicings_over_the_api(env):
     assert chords[0]["voicing"]["left_hand_notes"] == ["C2", "G2"]
     assert chords[2]["voicing"]["left_hand_notes"] == ["C2", "C3"]                      # slash bass in the left hand
     assert env.client.get(f"/api/analyses/{aid}/notes").json() == []                    # no transcription yet: empty, not faked
+

@@ -1,3 +1,4 @@
+
 """The worker loop: recover stale jobs, claim, run in a killable subprocess, report progress, finish."""
 import logging
 import threading
@@ -172,3 +173,4 @@ class Worker:
         else:  # shutdown requested mid-job
             log.info("shutdown: returning analysis %s to the queue", claim.id)
             self._safely(lambda db: queue.release(db, claim))
+

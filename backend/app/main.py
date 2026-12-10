@@ -1,3 +1,4 @@
+
 import logging
 from contextlib import asynccontextmanager
 
@@ -54,3 +55,4 @@ app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(songs.router, prefix=API_PREFIX)
 app.include_router(analyses.router, prefix=API_PREFIX)
 log.info("KeyChord AI API started (env=%s)", settings.env)
+

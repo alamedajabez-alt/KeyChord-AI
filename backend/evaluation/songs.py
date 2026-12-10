@@ -1,3 +1,4 @@
+
 """Evaluate real recordings: a folder of  name.<audio>  +  name.lab  pairs (the lab is your verified reference)."""
 from __future__ import annotations
 
@@ -37,3 +38,4 @@ def run_songs(folder: str | Path, write_estimates: str | Path | None = None) -> 
             write_lab(out / f"{name}.lab", est.intervals, est.labels)
         results.append(evaluate_song(name, ref_intervals, ref_labels, est))
     return results
+

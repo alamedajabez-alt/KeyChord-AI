@@ -1,3 +1,4 @@
+
 """Chord labels in the Harte syntax mir_eval reads ("C:maj", "A:min7/b7", "N"), .lab files, and chord charts.
 
 Nothing here guesses: a chart symbol this module cannot map exactly raises ValueError naming the symbol.
@@ -165,3 +166,4 @@ def _push(labels, durations, token, seconds):
     else:
         labels.append(symbol_to_harte(token))
         durations.append(seconds)
+

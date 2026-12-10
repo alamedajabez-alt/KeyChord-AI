@@ -1,3 +1,4 @@
+
 """Chord definitions, harmonic model, template bank, matching and decoding -- numpy only, no audio files.
 
 The interval table below is written out by hand from music theory and shares no code with
@@ -358,3 +359,4 @@ def test_a_lasting_bass_change_inside_one_chord_splits_it_but_a_walking_bass_doe
     assert [s.name for s in walking] == ["Am"]
     steady = decode_chords(_features([chord_template(0, "maj")] * 4, bass_pcs=[4, 4, 4, 4]))
     assert [(s.name, s.bass, s.inversion) for s in steady] == [("C/E", 4, 1)]
+

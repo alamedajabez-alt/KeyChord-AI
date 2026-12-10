@@ -1,3 +1,4 @@
+
 """Central configuration. Every tunable comes from environment variables (prefix KEYCHORD_)."""
 from functools import lru_cache
 from pathlib import Path
@@ -55,3 +56,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+

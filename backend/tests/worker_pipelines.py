@@ -1,3 +1,4 @@
+
 """Pipelines used by the worker tests. They must live in an importable module because the worker runs
 them in a *spawned* child process."""
 import os
@@ -55,3 +56,4 @@ def touch_then_boom(audio_path, params, progress):
 def touch_then_crash(audio_path, params, progress):
     open(audio_path, "w").close()
     os._exit(3)
+

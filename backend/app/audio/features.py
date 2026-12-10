@@ -1,3 +1,4 @@
+
 """Audio feature extraction (architecture §2, steps 2-6).
 
     decode -> normalise -> HPSS -> tuning -> chroma + bass chroma -> beat tracking -> beat-synchronous features
@@ -258,3 +259,4 @@ def extract_features(path: str, progress: Progress = lambda stage, fraction: Non
         energy=energy,
         bass_energy=bass_energy,
     )
+

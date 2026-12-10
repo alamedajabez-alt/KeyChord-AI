@@ -1,3 +1,4 @@
+
 """End-to-end tests for upload / metadata / streaming against SQLite + a temp storage dir."""
 import io
 import struct
@@ -328,3 +329,4 @@ def test_delete_cannot_touch_someone_elses_song(env):
     assert env.client.delete(f"/api/songs/{theirs}").status_code == 404
     with env.Session() as db:
         assert db.get(Song, theirs) is not None
+

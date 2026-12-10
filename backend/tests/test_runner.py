@@ -1,3 +1,4 @@
+
 import time
 
 import worker_pipelines as wp
@@ -57,3 +58,4 @@ def test_crash_that_races_with_shutdown_is_aborted_not_crashed(tmp_path):
     marker = tmp_path / "shutdown"
     out = run_in_subprocess(wp.touch_then_crash, (str(marker), {}), timeout=30, on_progress=NOOP, should_abort=marker.exists)
     assert out.kind == "aborted"
+

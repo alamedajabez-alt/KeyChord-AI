@@ -1,3 +1,4 @@
+
 """Template bank: the expected chroma of every root x quality (12 x 12 = 144 templates).
 
 Only 12 base templates (root = C) are modelled, one per quality, from its intervals and the harmonic model.
@@ -88,4 +89,5 @@ def get_bank(model: HarmonicModel = DEFAULT_MODEL) -> TemplateBank:
 def chord_template(root: int | str, quality: str, model: HarmonicModel = DEFAULT_MODEL) -> "np.ndarray":
     """Normalised 12-bin chroma template for a root (0..11 or 'C#') and one of the 12 qualities."""
     return get_bank(model).template(root, quality)
+
 

@@ -1,3 +1,4 @@
+
 """Job queue backed by the `analyses` table (that is what ix_analyses_status_created_at is for).
 
 State machine:   queued --claim--> running --> completed | failed
@@ -196,3 +197,4 @@ def recover_stale(db: Session, *, older_than_seconds: float, max_attempts: int) 
             requeued += 1
     db.commit()
     return requeued, failed
+

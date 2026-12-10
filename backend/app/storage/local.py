@@ -1,3 +1,4 @@
+
 import shutil
 from pathlib import Path
 from typing import BinaryIO
@@ -60,3 +61,4 @@ class LocalStorage:
                 parent.rmdir()
             except OSError:
                 pass  # not empty, or already gone
+

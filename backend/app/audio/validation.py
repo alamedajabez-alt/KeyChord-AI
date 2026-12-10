@@ -1,3 +1,4 @@
+
 """Upload validation helpers. Pure Python, no framework imports, so they are trivially testable."""
 import unicodedata
 from typing import BinaryIO
@@ -76,3 +77,4 @@ class LimitedReader:
         if self.count > self._limit:
             raise UploadTooLarge
         return data
+

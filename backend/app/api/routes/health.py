@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -18,3 +19,4 @@ def health_db(db: Session = Depends(get_db)) -> dict:
     """Readiness: the database answers."""
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "reachable"}
+

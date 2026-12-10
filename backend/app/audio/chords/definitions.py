@@ -1,3 +1,4 @@
+
 """Chord vocabulary: the 12 qualities, as semitone intervals above the root. Pure Python (no numpy).
 
 Everything else (templates, matching, decoding) is derived from this table, so adding a quality here is
@@ -84,3 +85,4 @@ def get_quality(quality: str) -> ChordQuality:
 def chord_name(root: int | str, quality: str, bass: int | str | None = None) -> str:
     name = NOTE_NAMES[root_index(root)] + get_quality(quality).suffix
     return name if bass is None else f"{name}/{NOTE_NAMES[root_index(bass)]}"
+

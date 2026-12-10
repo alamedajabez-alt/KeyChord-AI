@@ -1,3 +1,4 @@
+
 """Queue + worker-loop tests: real SQLite database, real spawned subprocesses."""
 import threading
 import time
@@ -242,3 +243,4 @@ def test_run_forever_recovers_a_stale_job_then_processes_it(Session, song_id):
     assert not t.is_alive()
     a = row(Session, job)
     assert a.status == "completed" and a.params[queue.ATTEMPTS_KEY] == 2  # original claim + the retry
+

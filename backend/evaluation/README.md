@@ -1,3 +1,4 @@
+
 # Chord evaluation harness
 
 Scores the real worker pipeline (`app.worker.pipeline.run_analysis`) against a verified reference with
@@ -36,3 +37,4 @@ note; `seg` is `1 - max(over-, under-segmentation)`. The corpus row weights song
 block says how much time the decoder flagged and whether flagged time really was worse, which is how
 `UNCERTAIN_BELOW` (app/audio/chords/decoder.py) should be recalibrated once real songs exist. Keep copyrighted
 recordings out of git.
+

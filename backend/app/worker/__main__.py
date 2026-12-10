@@ -1,3 +1,4 @@
+
 """Entry point:  cd backend && python -m app.worker"""
 import importlib.util
 import logging
@@ -43,3 +44,4 @@ def main() -> None:
 
 if __name__ == "__main__":  # the guard is required: the "spawn" start method re-imports this module in each child
     main()
+

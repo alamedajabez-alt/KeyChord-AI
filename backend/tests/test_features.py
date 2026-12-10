@@ -1,3 +1,4 @@
+
 """Feature extraction on synthesised audio, where the right answer is known. Needs requirements-audio.txt."""
 import shutil
 import subprocess
@@ -144,3 +145,4 @@ def test_run_analysis_reports_every_stage_then_decodes_the_chords(tmp_path):
     fractions = [f for _, f in seen]
     assert fractions == sorted(fractions) and 0 <= fractions[0] and fractions[-1] < 1.0
     assert [c["chord_name"] for c in result["chords"]] == ["C"]
+

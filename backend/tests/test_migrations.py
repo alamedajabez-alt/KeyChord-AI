@@ -1,3 +1,4 @@
+
 """Migration 0002 (detected_chords.uncertain) on SQLite, plus the SQL it emits for PostgreSQL."""
 import importlib.util
 from pathlib import Path
@@ -46,3 +47,4 @@ def test_0002_emits_a_plain_alter_table_for_postgresql():
         m.upgrade()
     sql = " ".join(statements)
     assert "ALTER TABLE detected_chords ADD COLUMN uncertain BOOLEAN DEFAULT false NOT NULL" in sql
+

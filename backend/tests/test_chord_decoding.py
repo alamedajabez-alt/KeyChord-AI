@@ -1,3 +1,4 @@
+
 """The chord decoder on synthesised audio, where the right answer is known. Needs requirements-audio.txt.
 
 Ground truth comes from tests/synth.py (its own hand-written interval table), not from the template bank.
@@ -219,3 +220,4 @@ def test_the_real_worker_decodes_a_wav_in_a_child_process_and_stores_the_chords(
     assert [(c.root_note, c.bass_note, c.inversion) for c in chords] == [("A", None, 0), ("D", None, 0), ("C", "E", 1)]
     assert all(0.0 <= c.confidence <= 1.0 and c.end_time > c.start_time for c in chords)
     assert all(isinstance(c.uncertain, bool) and c.uncertain == (c.confidence < UNCERTAIN_BELOW) for c in chords)
+

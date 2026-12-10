@@ -1,3 +1,4 @@
+
 import io
 
 import pytest
@@ -44,3 +45,4 @@ def test_delete_prunes_empty_song_dir_but_not_root(tmp_path):
     s.delete("songs/abc/original.wav")
     assert not (tmp_path / "songs" / "abc").exists()
     assert tmp_path.exists()
+

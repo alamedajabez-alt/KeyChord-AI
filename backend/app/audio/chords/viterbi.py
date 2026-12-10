@@ -1,3 +1,4 @@
+
 """Viterbi decoding with a stability prior (architecture §3: chords persist, flicker is suppressed).
 
 The prior is a dwell-time model. Leaving a chord costs `switch_costs[d]` score points, where d is how many
@@ -99,3 +100,4 @@ def viterbi(scores: "np.ndarray", costs: "float | Sequence[float] | StabilityPri
         path[t] = flat // d
         flat = int(back[t].reshape(-1)[flat]) if t else flat
     return path
+

@@ -1,3 +1,4 @@
+
 """Viterbi decoding with the dwell-time stability prior. numpy only."""
 import itertools
 
@@ -100,3 +101,4 @@ def test_invalid_scores_are_rejected(bad):
 def test_the_default_prior_ends_at_the_previously_tuned_flat_penalty():
     assert DEFAULT_PRIOR.switch_costs[-1] == 0.12
     assert list(DEFAULT_PRIOR.switch_costs) == sorted(DEFAULT_PRIOR.switch_costs, reverse=True)
+

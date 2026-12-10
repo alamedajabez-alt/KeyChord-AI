@@ -1,3 +1,4 @@
+
 """Score chroma against the template bank, rank candidates, and say how sure we are.
 
 Score of frame x against chord c:   cos(x, T_c[bass])  -  prior_c  +  bass_weight * bass_fit_c
@@ -146,3 +147,4 @@ def rank_chords(
         Candidate(bank.labels[i][0], bank.labels[i][1], chord_name(*bank.labels[i]), float(scores[0, i]), float(sim[0, i]))
         for i in order
     ]
+

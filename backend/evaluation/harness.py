@@ -5,6 +5,7 @@ also require the right bass note, and the segmentation scores (seg = 1 - max(ove
 duration-weighted (WCSR); a corpus score is the mean over songs weighted by reference duration.
 """
 from __future__ import annotations
+from typing import Any
 
 from collections import Counter
 from dataclasses import dataclass, field
@@ -15,6 +16,7 @@ HEADLINE = ("root", "majmin", "majmin_inv", "sevenths", "sevenths_inv", "tetrads
 ALL_METRICS = ("root", "thirds", "thirds_inv", "triads", "triads_inv", "tetrads", "tetrads_inv", "majmin", "majmin_inv",
                "sevenths", "sevenths_inv", "mirex", "underseg", "overseg", "seg")
 GRID = 0.05  # seconds: resolution of the frame-wise uncertainty / confusion analysis
+CONF_BINS = (0.0, 0.15, 0.3, 0.5, 0.75, 1.0001)  # confidence buckets for the calibration table
 
 
 @dataclass
@@ -33,6 +35,8 @@ class SongResult:
     scores: dict
     uncertainty: dict | None = None
     confusions: list = field(default_factory=list)
+    calibration: list = field(default_factory=list)  # [[frames, correct]] per CONF_BINS bucket
+    by_quality: dict = field(default_factory=dict)   # "min7" or "maj/bass" -> [frames, correct]
 
 
 def estimate_from_records(records: list[dict]) -> Estimate:
@@ -113,25 +117,122 @@ def frame_analysis(ref_intervals, ref_labels, est: Estimate, top: int = 8) -> tu
     return unc, conf
 
 
+def frame_counts(ref_intervals, ref_labels, est: Estimate):
+    """Time-weighted counts on the GRID: accuracy per confidence bucket and per reference chord quality.
+    Returns (calibration [[frames, correct] per CONF_BINS bucket], by_quality {key: [frames, correct]})."""
+    import numpy as np
+
+    times = np.arange(GRID / 2, float(np.max(ref_intervals)), GRID)
+    ref, _ = _labels_on_grid(ref_intervals, ref_labels, None, times)
+    got, _ = _labels_on_grid(est.intervals, est.labels, None, times)
+    starts = np.array([i[0] for i in est.intervals])
+    ends = np.array([i[1] for i in est.intervals])
+    cal = [[0, 0] for _ in range(len(CONF_BINS) - 1)]
+    by_q: dict = {}
+    for k, t in enumerate(times):
+        r = ref[k]
+        if r == NO_CHORD:
+            continue
+        ok = int(_same_chord(r, got[k]))
+        body = r.split("/")[0]
+        key = (body.split(":", 1)[1] if ":" in body else body) + ("/bass" if "/" in r else "")
+        cnt = by_q.setdefault(key, [0, 0])
+        cnt[0] += 1
+        cnt[1] += ok
+        if est.confidences:
+            hit = np.nonzero((starts <= t) & (t < ends))[0]
+            if hit.size:
+                b = int(np.searchsorted(CONF_BINS, est.confidences[hit[0]], side="right")) - 1
+                b = min(max(b, 0), len(cal) - 1)
+                cal[b][0] += 1
+                cal[b][1] += ok
+    return cal, by_q
+
+
 def evaluate_song(name: str, ref_intervals, ref_labels, est: Estimate) -> SongResult:
     import numpy as np
 
     unc, confusions = frame_analysis(ref_intervals, ref_labels, est)
-    return SongResult(name, float(np.max(ref_intervals) - np.min(ref_intervals)), score(ref_intervals, ref_labels, est), unc, confusions)
+    cal, by_q = frame_counts(ref_intervals, ref_labels, est)
+    return SongResult(name, float(np.max(ref_intervals) - np.min(ref_intervals)), score(ref_intervals, ref_labels, est),
+                      unc, confusions, cal, by_q)
 
 
-def aggregate(results: list[SongResult]) -> dict:
+def aggregate(results: list[SongResult]) -> dict[str, Any]:
     """Corpus scores: mean over songs weighted by reference duration."""
+
     if not results:
         raise ValueError("no results to aggregate")
+
     total = sum(r.duration for r in results)
-    out = {m: sum(r.scores[m] * r.duration for r in results) / total for m in results[0].scores}
+
+    if total <= 0:
+        raise ValueError("total reference duration must be positive")
+
+    out: dict[str, Any] = {
+        m: sum(r.scores[m] * r.duration for r in results) / total
+        for m in results[0].scores
+    }
+
     flagged = [r for r in results if r.uncertainty]
+
     if flagged:
-        def wmean(key):
-            vals = [(r.uncertainty[key], r.duration) for r in flagged if r.uncertainty.get(key) is not None]
-            return sum(v * d for v, d in vals) / sum(d for _, d in vals) if vals else None
-        out["uncertainty"] = {k: wmean(k) for k in ("flagged_share", "accuracy_unflagged", "accuracy_flagged", "errors_caught")}
+
+        def wmean(key: str) -> float | None:
+            vals: list[tuple[float, float]] = []
+
+            for r in flagged:
+                uncertainty = r.uncertainty
+
+                if uncertainty is None:
+                    continue
+
+                value = uncertainty.get(key)
+
+                if value is None:
+                    continue
+
+                vals.append((value, r.duration))
+
+            total_duration = sum(d for _, d in vals)
+
+            if total_duration <= 0:
+                return None
+
+            return sum(v * d for v, d in vals) / total_duration
+
+        out["uncertainty"] = {
+            k: wmean(k)
+            for k in (
+                "flagged_share",
+                "accuracy_unflagged",
+                "accuracy_flagged",
+                "errors_caught",
+            )
+        }
+
+    # Aggregate confidence calibration.
+    cal: list[list[int]] = [
+        [0, 0] for _ in range(len(CONF_BINS) - 1)
+    ]
+
+    # Aggregate chord quality.
+    qual: dict[str, list[int]] = {}
+
+    for r in results:
+
+        for i, (n, ok) in enumerate(r.calibration):
+            cal[i][0] += n
+            cal[i][1] += ok
+
+        for q, (n, ok) in r.by_quality.items():
+            t = qual.setdefault(q, [0, 0])
+            t[0] += n
+            t[1] += ok
+
+    out["calibration"] = cal
+    out["by_quality"] = qual
+
     return out
 
 
@@ -140,7 +241,8 @@ def _pct(x):
 
 
 def format_report(results: list[SongResult], title: str = "Chord evaluation") -> str:
-    """Plain-text report: per-song table of the headline metrics, corpus row, uncertainty summary, top confusions."""
+    """Plain-text report: per-song table of the headline metrics, corpus row, uncertainty summary, calibration,
+    per-quality accuracy, top confusions."""
     agg = aggregate(results)
     width = max(len(r.name) for r in results + [SongResult("corpus", 0, {})])
     lines = [title, "=" * len(title), "", f"{'song':<{width}}  {'sec':>6}  " + "  ".join(f"{m:>12}" for m in HEADLINE)]
@@ -156,6 +258,17 @@ def format_report(results: list[SongResult], title: str = "Chord evaluation") ->
                   f"  accuracy where NOT flagged   {_pct(unc['accuracy_unflagged'])} %",
                   f"  accuracy where flagged       {_pct(unc['accuracy_flagged'])} %",
                   f"  wrong time that was flagged  {_pct(unc['errors_caught'])} %"]
+    cal = agg["calibration"]
+    if any(n for n, _ in cal):
+        total_frames = sum(n for n, _ in cal)
+        lines += ["", "Confidence calibration (share of time, accuracy; exact root + chord tones):"]
+        for (lo, hi), (n, ok) in zip(zip(CONF_BINS, CONF_BINS[1:]), cal):
+            if n:
+                lines.append(f"  conf {lo:.2f}-{min(hi, 1.0):.2f}   {100 * n / total_frames:5.1f}% of time   {100 * ok / n:5.1f}% correct")
+    if agg["by_quality"]:
+        lines += ["", "Accuracy by reference chord quality ('/bass' = slash chords):"]
+        for q, (n, ok) in sorted(agg["by_quality"].items(), key=lambda kv: -kv[1][0]):
+            lines.append(f"  {q:<12} {n * GRID:7.1f} s   {100 * ok / n:5.1f}% correct")
     conf = Counter()
     for r in results:
         for ref, got, secs in r.confusions:
@@ -170,6 +283,7 @@ def to_json(results: list[SongResult]) -> dict:
     """Machine-readable form of a run (per song + corpus), for tracking accuracy over time."""
     return {
         "songs": [{"name": r.name, "duration": r.duration, "scores": r.scores, "uncertainty": r.uncertainty,
-                   "confusions": [list(c) for c in r.confusions]} for r in results],
+                   "confusions": [list(c) for c in r.confusions], "calibration": r.calibration,
+                   "by_quality": r.by_quality} for r in results],
         "corpus": aggregate(results),
     }

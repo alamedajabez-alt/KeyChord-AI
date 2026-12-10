@@ -1,3 +1,4 @@
+
 """Synthetic songs with exact ground truth, rendered by tests/synth.py and decoded by the real worker pipeline.
 
 This proves the harness and the decoder agree end to end. It says nothing about real recordings: synthetic
@@ -92,3 +93,4 @@ def run_synthetic(workdir: str | Path | None = None, progressions=None, conditio
         for song in render(workdir or tmp, progressions, conditions):
             results.append(evaluate_song(song.name, song.intervals, song.labels, decode_file(song.path)))
     return results
+

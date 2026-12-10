@@ -1,3 +1,4 @@
+
 import logging
 import uuid
 from typing import BinaryIO
@@ -252,3 +253,4 @@ def latest_analysis(response: Response, song: Song = Depends(get_owned_song), db
         raise HTTPException(status_code=404, detail="This song has not been analyzed yet.")
     response.headers["Cache-Control"] = "no-store"
     return analysis
+

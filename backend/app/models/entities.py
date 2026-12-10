@@ -1,3 +1,4 @@
+
 """ORM models. Mirrors the spec; extra columns are marked (+)."""
 import uuid
 from datetime import datetime
@@ -138,3 +139,4 @@ class ChordVoicing(Base):
     voicing_type: Mapped[str] = mapped_column(String(24), nullable=False)  # "suggested_basic" | "user_edited" | ...
     chord: Mapped[DetectedChord] = relationship(back_populates="voicings")
     __table_args__ = (Index("ix_chord_voicings_detected_chord_id", "detected_chord_id"),)
+

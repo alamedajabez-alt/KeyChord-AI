@@ -1,3 +1,4 @@
+
 """Chord templates with harmonic-overtone modelling, matching and decoding.
 
     definitions  the 12 qualities (intervals) and note naming           (pure Python)
@@ -19,3 +20,4 @@ __all__ = [
     "QUALITY_KEYS", "StabilityPrior", "TemplateBank", "UNCERTAIN_BELOW", "chord_name", "chord_template", "decode_chords",
     "get_bank", "rank_chords", "viterbi",
 ]
+

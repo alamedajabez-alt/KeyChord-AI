@@ -1,3 +1,4 @@
+
 """Suggested piano voicings (architecture §5): a playable arrangement of a detected chord, NOT a transcription.
 
 Rules, applied chord by chord so the right hand moves as little as possible:
@@ -107,3 +108,4 @@ def suggest_voicings(chords: Iterable[tuple[int | str, str, int | str | None]]) 
     for root, quality, bass in chords:
         out.append(suggest_voicing(root, quality, bass, out[-1] if out else None))
     return out
+

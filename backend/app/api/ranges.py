@@ -1,3 +1,4 @@
+
 """HTTP Range header parsing (RFC 9110 section 14). Single byte-range only. No framework imports."""
 
 
@@ -48,3 +49,4 @@ def parse_range(header: str | None, size: int) -> tuple[int, int] | None:
     if start >= size:
         raise RangeNotSatisfiable
     return start, end
+

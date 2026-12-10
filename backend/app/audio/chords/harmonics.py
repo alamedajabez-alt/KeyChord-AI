@@ -1,3 +1,4 @@
+
 """Harmonic-overtone model: what a sounding note looks like in the spectrum.
 
 A note with fundamental f0 also sounds partials at h * f0. Partial h lies 12*log2(h) semitones above the
@@ -163,3 +164,4 @@ def expected_spectrum(
         for hz, weight in partial_frequencies(f0, model):
             out += weight * np.exp(-0.5 * ((cents_axis - 1200.0 * math.log2(hz)) / width_cents) ** 2)
     return out
+

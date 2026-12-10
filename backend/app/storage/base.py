@@ -1,3 +1,4 @@
+
 from typing import BinaryIO, Protocol
 
 
@@ -9,3 +10,4 @@ class StorageBackend(Protocol):
     def local_path(self, key: str) -> str: ...  # S3 impl will download to a temp file
     def delete(self, key: str) -> None: ...
     def exists(self, key: str) -> bool: ...
+

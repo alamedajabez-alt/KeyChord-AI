@@ -1,3 +1,4 @@
+
 """Synthetic test signals with known ground truth: chords rendered as audio, plus what they contain.
 
 The truth table (QUALITIES) is written out by hand from music theory and shares no code with the feature
@@ -183,3 +184,4 @@ def write_all(out_dir: str | Path, seconds: float = 3.0, progression_seconds: fl
     manifest = {"files": items}
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
     return manifest
+

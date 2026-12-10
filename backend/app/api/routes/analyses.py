@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -57,3 +58,4 @@ def get_notes(analysis: Analysis = Depends(get_owned_analysis), db: Session = De
             .order_by(DetectedNote.start_time, DetectedNote.pitch, DetectedNote.id)
         )
     )
+

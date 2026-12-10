@@ -1,3 +1,4 @@
+
 """The generator's own ground truth: if these are wrong, every chroma test built on it is meaningless."""
 import json
 
@@ -103,3 +104,4 @@ def test_write_all_produces_every_chord_and_a_truthful_manifest(tmp_path):
     prog = next(i for i in manifest["files"] if i["file"].endswith("I-V-vi-IV_in_C.wav"))
     assert [e["chord"] for e in prog["events"]] == ["C", "G", "Am", "F"]
     assert prog["events"][1]["start"] == pytest.approx(0.5, abs=0.01)
+

@@ -1,3 +1,4 @@
+
 """Turn beat-synchronous features into timed chord segments (architecture §3).
 
     emission scores (templates.py / matching.py)  ->  Viterbi with a stability prior (viterbi.py)  ->  merged segments
@@ -181,3 +182,4 @@ def _segment(features, bank, scores, sim, gate, k, t0, t1, start_s, end_s) -> Ch
         for i in order[: N_ALTERNATIVES + 1] if i != k
     )[:N_ALTERNATIVES]
     return ChordSegment(root, quality, start_s, end_s, conf, bass, inversion, alternatives)
+

@@ -1,3 +1,4 @@
+
 import pytest
 
 from app.api.ranges import RangeNotSatisfiable, parse_range
@@ -45,3 +46,4 @@ def test_ignored_headers_serve_whole_file(header):
 def test_unsatisfiable(header):
     with pytest.raises(RangeNotSatisfiable):
         parse_range(header, SIZE)
+

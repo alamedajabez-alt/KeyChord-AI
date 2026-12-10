@@ -1,3 +1,4 @@
+
 """Shared FastAPI dependencies: current user and the ownership check."""
 import uuid
 
@@ -53,3 +54,4 @@ def get_owned_analysis(
     if analysis is None:
         raise HTTPException(status_code=404, detail="Analysis not found.")
     return analysis
+

@@ -1,3 +1,4 @@
+
 """The worker refuses to start when the audio libraries are missing, instead of claiming songs and failing them."""
 import importlib.util
 import logging
@@ -28,3 +29,4 @@ def test_main_exits_before_touching_the_queue_and_names_the_interpreter_to_fix(m
         entry.main()
     assert exc.value.code == 1 and claimed == []
     assert "numpy" in caplog.text and f"{sys.executable} -m pip install" in caplog.text
+

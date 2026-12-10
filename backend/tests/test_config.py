@@ -1,3 +1,4 @@
+
 import pytest
 
 from app.core.config import BACKEND_DIR, Settings
@@ -18,3 +19,4 @@ def test_default_secret_is_rejected_outside_development():
         Settings(env="production", secret_key="change-me")
     assert Settings(env="production", secret_key="a-long-random-value").env == "production"
     assert Settings(env="development").secret_key  # development may keep the placeholder
+

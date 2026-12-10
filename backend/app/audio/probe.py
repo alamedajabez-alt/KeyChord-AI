@@ -1,3 +1,4 @@
+
 """Read audio metadata (duration) from a stored file."""
 import math
 
@@ -25,3 +26,4 @@ def probe_duration(path: str, fmt: str) -> float:
     if not math.isfinite(length) or length <= 0:
         raise AudioProbeError("no audio data")
     return length
+

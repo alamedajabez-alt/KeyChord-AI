@@ -1,3 +1,4 @@
+
 """initial schema
 
 Revision ID: 0001
@@ -125,3 +126,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     for t in ("chord_voicings", "detected_notes", "detected_chords", "analyses", "songs", "users"):
         op.drop_table(t)
+

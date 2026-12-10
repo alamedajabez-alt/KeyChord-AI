@@ -1,3 +1,4 @@
+
 """Run one job in a killable child process. Standard library only, so the spawned child starts fast
 and never touches the database.
 
@@ -95,3 +96,4 @@ def run_in_subprocess(
     finally:
         _stop(proc)
         receiver.close()
+

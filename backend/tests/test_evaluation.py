@@ -1,3 +1,4 @@
+
 """The mir_eval evaluation harness: labels, charts, scoring, synthetic end-to-end, real-song folder layout."""
 import json
 
@@ -213,3 +214,4 @@ def test_cli_chart_to_lab_and_error_exit_codes(tmp_path, capsys):
     assert CLI.main(["synthetic", "--conditions", "bogus"]) == 2
     chart.write_text("| C D E |\n")
     assert CLI.main(["chart-to-lab", str(chart), "--bpm", "120", "-o", str(tmp_path / "x.lab")]) == 2
+

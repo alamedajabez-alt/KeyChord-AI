@@ -1,3 +1,4 @@
+
 """Opt-in checks that need a real PostgreSQL (see README). Everything runs inside a throwaway schema."""
 import importlib.util
 import os
@@ -74,3 +75,4 @@ def test_migration_matches_the_models(schema_engine):
                 spec.loader.exec_module(migration)
                 migration.upgrade()
         assert compare_metadata(ctx, Base.metadata) == []
+

@@ -1,3 +1,4 @@
+
 """Suggested voicings: every chord, voice-leading, slash chords, bounds. Pure Python."""
 import pytest
 
@@ -92,3 +93,4 @@ def test_invalid_chords_raise(args):
 
 def test_an_empty_sequence_gives_no_voicings():
     assert V.suggest_voicings([]) == []
+

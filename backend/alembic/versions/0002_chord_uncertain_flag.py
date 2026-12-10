@@ -1,3 +1,4 @@
+
 """detected_chords.uncertain: the decoder's "check this chord" flag
 
 Revision ID: 0002
@@ -21,3 +22,4 @@ def upgrade() -> None:
 def downgrade() -> None:
     with op.batch_alter_table("detected_chords") as batch:
         batch.drop_column("uncertain")
+

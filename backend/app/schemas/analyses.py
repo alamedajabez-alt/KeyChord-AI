@@ -1,3 +1,4 @@
+
 import uuid
 from datetime import datetime
 from typing import Literal
@@ -77,3 +78,4 @@ class NoteOut(BaseModel):
     end_time: float
     confidence: float
     estimated_hand: Literal["left", "right", "unknown"]  # an ESTIMATE
+

@@ -1,3 +1,4 @@
+
 from app.models.entities import (  # noqa: F401
     Analysis,
     ChordVoicing,
@@ -6,3 +7,4 @@ from app.models.entities import (  # noqa: F401
     Song,
     User,
 )
+

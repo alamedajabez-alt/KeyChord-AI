@@ -1,3 +1,4 @@
+
 """Create the local dev user. Safe to run repeatedly.
 
     cd backend && python scripts/seed_dev_user.py
@@ -13,3 +14,4 @@ from app.core.seed import seed_dev_user  # noqa: E402
 if __name__ == "__main__":
     configure_logging()
     seed_dev_user()
+

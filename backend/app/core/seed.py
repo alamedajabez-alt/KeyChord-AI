@@ -1,3 +1,4 @@
+
 """Seeded local dev user.
 
 The MVP runs with auth disabled (KEYCHORD_AUTH_ENABLED=false) and a single fixed user owns
@@ -53,3 +54,4 @@ def seed_dev_user() -> None:
         ensure_dev_user(db)
         db.commit()
     log.info("dev user ready (%s)", DEV_USER_EMAIL)
+

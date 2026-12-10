@@ -1,3 +1,4 @@
+
 """The analysis pipeline the worker runs in a child process.
 
 Contract (what `run_analysis` must follow so the worker can drive any implementation):
@@ -44,3 +45,4 @@ def run_analysis(audio_path: str, params: dict[str, Any], progress: Progress) ->
         ],
         "notes": [],
     }
+
