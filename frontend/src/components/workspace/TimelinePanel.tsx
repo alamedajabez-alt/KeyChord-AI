@@ -53,6 +53,27 @@ function Shell({ children, right }: { children: React.ReactNode; right?: React.R
 }
 
 
+const WORKER_HINT_AFTER_MS = 20_000; // a worker claims a queued job within ~2 s, so this long means none is running
+
+/** Shown while an analysis is still "queued" after 20 s: the usual cause is that the worker program is not running. */
+function WorkerHint() {
+  const [late, setLate] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setLate(true), WORKER_HINT_AFTER_MS);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (!late) return null;
+  return (
+    <div role="note" className="mt-4 rounded-lg border border-amber-400/40 bg-amber-400/10 p-3 text-xs text-amber-200">
+      <p className="font-bold">Still waiting? The analysis worker may not be running.</p>
+      <p className="mt-1 text-amber-200/80">Chords are found by a separate program. Start it in a terminal, then this page will pick it up on its own:</p>
+      <code className="mt-2 block overflow-x-auto whitespace-pre rounded bg-black/40 px-2 py-1.5 font-mono text-[11px] text-fg">
+        cd backend &amp;&amp; source .venv/bin/activate &amp;&amp; python -m app.worker
+      </code>
+    </div>
+  );
+}
+
 const USER_SCROLL_GRACE_MS = 2500; // after the user scrolls the timeline themselves, auto-follow stays out of the way
 
 /** All chord blocks. Memoised: while the song plays only the playhead (and the highlighted block) change, not 500 blocks per frame. */
@@ -192,6 +213,7 @@ export default function TimelinePanel({ songId, analysis, player, activeId, pinn
           </div>
           <p className="mt-3 text-xs text-mutedfg">{pct}% · you can keep playing the song meanwhile.</p>
           {analysis.error && <p role="alert" className="mt-3 text-xs text-danger">{analysis.error}</p>}
+          {analysis.analysis?.status === "queued" && <WorkerHint />}
         </div>
       </Shell>
     );
