@@ -1,29 +1,70 @@
-import { Route, Routes } from "react-router-dom";
-import AppShell from "./components/layout/AppShell";
-import MarketingLayout from "./components/layout/MarketingLayout";
-import Dashboard from "./pages/Dashboard";
-import History from "./pages/History";
-import Landing from "./pages/Landing";
-import NotFound from "./pages/NotFound";
-import Settings from "./pages/Settings";
-import Upload from "./pages/Upload";
-import Workspace from "./pages/Workspace";
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AppLayout } from './components/AppLayout';
+import { SettingsProvider } from './context/SettingsContext';
+import { DashboardPage } from './pages/DashboardPage';
+import { LandingPage } from './pages/LandingPage';
+import { LibraryPage } from './pages/LibraryPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { StudioPage } from './pages/StudioPage';
+import { UploadPage } from './pages/UploadPage';
 
 export default function App() {
   return (
-    <Routes>
-      <Route element={<MarketingLayout />}>
-        <Route index element={<Landing />} />
-      </Route>
-      <Route element={<AppShell />}>
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="upload" element={<Upload />} />
-        <Route path="history" element={<History />} />
-        <Route path="settings" element={<Settings />} />
-        <Route path="workspace" element={<Workspace />} />
-        <Route path="workspace/:songId" element={<Workspace />} />
-      </Route>
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+    <SettingsProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              <AppLayout>
+                <DashboardPage />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/upload"
+            element={
+              <AppLayout>
+                <UploadPage />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/studio"
+            element={
+              <AppLayout>
+                <StudioPage />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/studio/:songId"
+            element={
+              <AppLayout>
+                <StudioPage />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/library"
+            element={
+              <AppLayout>
+                <LibraryPage />
+              </AppLayout>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <AppLayout>
+                <SettingsPage />
+              </AppLayout>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </SettingsProvider>
   );
 }
