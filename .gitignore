@@ -1,0 +1,11 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+node_modules/
+dist/
+backend/storage_data/
+.pytest_cache/
+*.tsbuildinfo
+.DS_Store
+.vercel
