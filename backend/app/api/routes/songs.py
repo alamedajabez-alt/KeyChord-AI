@@ -1,13 +1,14 @@
 
 import logging
 import uuid
-from typing import BinaryIO
+from typing import BinaryIO, cast as typing_cast
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
-from sqlalchemy import select
+from sqlalchemy import cast, select
 from sqlalchemy.orm import Session
 
+from app.schemas.analyses import AnalysisOut, AnalysisStarted, AnalysisStatus
 from app.api.deps import get_current_user, get_owned_song
 from app.api.ranges import RangeNotSatisfiable, parse_range
 from app.audio.probe import AudioProbeError, probe_duration
@@ -78,12 +79,15 @@ def upload_song(
     saved = False
     try:
         try:
-            size = storage.save(key, LimitedReader(file.file, settings.max_upload_bytes))
+            size = storage.save(
+                key, # type: ignore
+                typing_cast(BinaryIO, LimitedReader(file.file, settings.max_upload_bytes))
+            )
             saved = True
         except UploadTooLarge:
             raise HTTPException(status_code=413, detail=f"File is larger than {settings.max_upload_mb} MB.")
 
-        try:
+        try:    
             duration = probe_duration(storage.local_path(key), fmt)
         except AudioProbeError:
             raise HTTPException(
@@ -226,18 +230,30 @@ def analyze_song(
     returned instead of stacking a duplicate (double-clicks, two tabs). Once it has finished, calling
     this again starts a fresh analysis.
     """
-    # Serialise concurrent requests for the same song so both can't pass the check below (row lock on
-    # Postgres, held until the commit; a no-op on SQLite).
-    db.execute(select(Song.id).where(Song.id == song.id).with_for_update()).first()
+    # Serialize concurrent requests for the same song.
+    db.execute(
+        select(Song.id)
+        .where(Song.id == song.id)
+        .with_for_update()
+    ).first()
+
     analysis = db.scalar(
         select(Analysis)
-        .where(Analysis.song_id == song.id, Analysis.status.in_(("queued", "running")))
+        .where(
+            Analysis.song_id == song.id,
+            Analysis.status.in_(("queued", "running")),
+        )
         .order_by(Analysis.created_at.desc())
         .limit(1)
     )
+
     if analysis is None:
         analysis = enqueue_analysis(db, song.id)
-    return AnalysisStarted(analysis_id=analysis.id, status=analysis.status)
+
+    return AnalysisStarted(
+        analysis_id=analysis.id,
+        status=typing_cast(AnalysisStatus, analysis.status),
+    )
 
 
 @router.get("/{song_id}/analysis", response_model=AnalysisOut)

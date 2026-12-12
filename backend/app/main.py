@@ -29,6 +29,14 @@ async def lifespan(_: FastAPI):
             log.warning("could not seed the dev user (has `alembic upgrade head` been run?)", exc_info=True)
     yield
 
+    @app.get("/")
+    def root():
+        return {
+            "name": "KeyChord AI API",
+            "status": "online",
+            "message": "Backend is running successfully."
+    }
+
 
 app = FastAPI(
     title="KeyChord AI API",
