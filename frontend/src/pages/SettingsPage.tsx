@@ -187,58 +187,58 @@ export function SettingsPage() {
             </p>
           </div>
         </div>
+            
+{/*
+<div className="space-y-2">
+  <label htmlFor="api-endpoint-input" className="block text-xs font-medium text-[#8A9690]">
+    Custom FastAPI / Backend Base URL (leave blank for built-in studio server)
+  </label>
+  <div className="flex flex-col sm:flex-row gap-3">
+    <input
+      id="api-endpoint-input"
+      type="url"
+      value={endpointInput}
+      onChange={(e) => setEndpointInput(e.target.value)}
+      placeholder="e.g. http://localhost:8000"
+      className="flex-1 rounded-lg border border-[#252F28] bg-[#101511] px-3.5 py-2.5 font-mono text-xs text-[#F4F7F2] placeholder-[#8A9690]/60 focus:border-[#B7F34A] focus:outline-none"
+    />
+    <button
+      type="button"
+      onClick={() => void handleSaveEndpoint()}
+      className="rounded-lg bg-[#B7F34A] px-4 py-2.5 text-xs font-semibold text-[#0A0D0B] hover:bg-[#c8f76e] transition-colors whitespace-nowrap shrink-0"
+    >
+      Apply Endpoint
+    </button>
+    {settings.apiBaseUrl && (
+      <button
+        type="button"
+        onClick={() => void handleResetEndpoint()}
+        className="rounded-lg border border-[#252F28] bg-[#101511] px-4 py-2.5 text-xs font-medium text-[#8A9690] hover:text-[#F4F7F2] whitespace-nowrap shrink-0"
+      >
+        Use Built-In
+      </button>
+    )}
+  </div>
+  {savedNotice && (
+    <p className="inline-flex items-center gap-1.5 text-xs text-[#B7F34A]">
+      <CheckCircle2 className="h-3.5 w-3.5" />
+      Endpoint settings updated
+    </p>
+  )}
+</div>
 
-        {/* Custom Endpoint Override */}
-        <div className="space-y-2">
-          <label htmlFor="api-endpoint-input" className="block text-xs font-medium text-[#8A9690]">
-            Custom FastAPI / Backend Base URL (leave blank for built-in studio server)
-          </label>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <input
-              id="api-endpoint-input"
-              type="url"
-              value={endpointInput}
-              onChange={(e) => setEndpointInput(e.target.value)}
-              placeholder="e.g. http://localhost:8000"
-              className="flex-1 rounded-lg border border-[#252F28] bg-[#101511] px-3.5 py-2.5 font-mono text-xs text-[#F4F7F2] placeholder-[#8A9690]/60 focus:border-[#B7F34A] focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={() => void handleSaveEndpoint()}
-              className="rounded-lg bg-[#B7F34A] px-4 py-2.5 text-xs font-semibold text-[#0A0D0B] hover:bg-[#c8f76e] transition-colors whitespace-nowrap shrink-0"
-            >
-              Apply Endpoint
-            </button>
-            {settings.apiBaseUrl && (
-              <button
-                type="button"
-                onClick={() => void handleResetEndpoint()}
-                className="rounded-lg border border-[#252F28] bg-[#101511] px-4 py-2.5 text-xs font-medium text-[#8A9690] hover:text-[#F4F7F2] whitespace-nowrap shrink-0"
-              >
-                Use Built-In
-              </button>
-            )}
-          </div>
-          {savedNotice && (
-            <p className="inline-flex items-center gap-1.5 text-xs text-[#B7F34A]">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              Endpoint settings updated
-            </p>
-          )}
-        </div>
-
-        {/* Endpoint Map */}
-        <div className="space-y-2 pt-4 border-t border-[#252F28]">
-          <p className="text-xs font-medium text-[#8A9690]">Active REST Routes</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs text-[#8A9690]">
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs</div>
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">POST /api/songs/upload</div>
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id</div>
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id/status</div>
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">POST /api/songs/:id/analyze</div>
-            <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id/audio</div>
-          </div>
-        </div>
+<div className="space-y-2 pt-4 border-t border-[#252F28]">
+  <p className="text-xs font-medium text-[#8A9690]">Active REST Routes</p>
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 font-mono text-xs text-[#8A9690]">
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs</div>
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">POST /api/songs/upload</div>
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id</div>
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id/status</div>
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">POST /api/songs/:id/analyze</div>
+    <div className="rounded-lg border border-[#252F28] bg-[#101511] px-3 py-2">GET /api/songs/:id/audio</div>
+  </div>
+</div>
+*/}
       </section>
     </div>
   );

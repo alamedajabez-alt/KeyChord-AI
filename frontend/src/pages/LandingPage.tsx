@@ -502,12 +502,8 @@ export function LandingPage() {
             <BrandMark />
             <span className="text-xs text-[#8A9690]">AI Music Analysis &amp; Chord Visualization</span>
           </div>
-          <div className="flex flex-wrap items-center gap-6 text-xs text-[#8A9690]">
-            <Link to="/dashboard" className="hover:text-[#F4F7F2] transition-colors">Dashboard</Link>
-            <Link to="/upload" className="hover:text-[#F4F7F2] transition-colors">Upload</Link>
-            <Link to="/studio" className="hover:text-[#F4F7F2] transition-colors">Music Studio</Link>
-            <Link to="/library" className="hover:text-[#F4F7F2] transition-colors">Library</Link>
-            <Link to="/settings" className="hover:text-[#F4F7F2] transition-colors">Settings</Link>
+          <div className="flex items-center gap-8">
+            <span className="text-xs text-[#8A9690]">Jabez Alameda@2026</span>
           </div>
         </div>
       </footer>
