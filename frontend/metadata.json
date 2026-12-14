@@ -1,0 +1,6 @@
+{
+  "name": "KeyChord AI",
+  "description": "AI-powered music analysis, chord detection, interactive timeline, and piano voicing studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
